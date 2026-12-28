@@ -26,8 +26,8 @@ import type {
   CampusPostRow,
   ProfileRow,
   UniversityRow,
-} from "./lib/database.types";
-import { supabase, supabaseConfigurationError } from "./lib/supabase";
+} from "./database.types";
+import { supabase, supabaseConfigurationError } from "./supabase";
 
 type View = "feed" | "saved" | "messages" | "tutoring" | "profile" | "moderation";
 type PostKind = CampusPostRow["kind"];

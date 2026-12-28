@@ -6,7 +6,7 @@ production frontend.
 
 ## Run locally
 
-Requirements: Node.js and npm.
+Requirements: Node.js 22.12 or newer and npm.
 
 ```sh
 npm install
@@ -24,7 +24,7 @@ npx tsc --noEmit
 
 1. Copy `.env.example` to `.env.local`.
 2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's URL and publishable key. Never put a service-role key in the browser app.
-3. Apply `supabase/migrations/20261228150000_phase1_schema.sql` to the intended Supabase project using the Supabase SQL Editor or Supabase CLI.
+3. Apply `20261228150000_phase1_schema.sql` to the intended Supabase project using the Supabase SQL Editor or Supabase CLI.
 4. Configure active pilot universities and their allowed student email domains before enabling verification.
 
 The migration creates the Phase 1 tables, storage buckets, and row-level access policies. It deliberately does not seed universities or user data. Review and test it in a non-production project before applying it to a live project.
