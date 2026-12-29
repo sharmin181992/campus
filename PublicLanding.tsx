@@ -8,6 +8,7 @@ import {
   Heart,
   MessageCircle,
   ShieldCheck,
+  Search,
   Users,
 } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
