@@ -681,8 +681,8 @@ function SignInPage({
 
   const verifyCode = async (event: FormEvent) => {
     event.preventDefault();
-    const token = code.replace(/\\s/g, "");
-    if (!/^\\d{6}$/.test(token)) {
+    const token = code.replace(/\s/g, "");
+    if (!/^\d{6}$/.test(token)) {
       onError("Enter the 6-digit code from your email.");
       return;
     }
@@ -743,7 +743,7 @@ function SignInPage({
                 <label htmlFor="campus-email-code">Enter your 6-digit email code</label>
                 <input id="campus-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
                   pattern="[0-9]{6}" minLength={6} maxLength={6} required value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                   placeholder="000000" />
                 <button className="live-button" disabled={verifying || code.length !== 6}>
                   {verifying ? "Verifying…" : "Verify and enter campus"}
