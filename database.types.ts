@@ -376,7 +376,6 @@ export type Database = {
           department: string | null;
           study_year: number | null;
           bio: string;
-          avatar_path: string | null;
         }[];
       };
       campus_connect_like: {
