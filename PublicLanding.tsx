@@ -6,7 +6,6 @@ import {
   CalendarDays,
   GraduationCap,
   MessageCircle,
-  Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
