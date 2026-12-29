@@ -215,8 +215,7 @@ RETURNS TABLE (
   display_name text,
   department text,
   study_year smallint,
-  bio text,
-  avatar_path text
+  bio text
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -236,7 +235,7 @@ BEGIN
   THEN RAISE EXCEPTION 'Enable Campus Connect and complete student verification first'; END IF;
 
   RETURN QUERY
-  SELECT p.id, p.display_name, p.department, p.study_year, p.bio, p.avatar_path
+  SELECT p.id, p.display_name, p.department, p.study_year, p.bio
   FROM public.profiles p
   WHERE p.id <> actor
     AND p.university_id = actor_profile.university_id
