@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   GraduationCap,
+  Heart,
   MessageCircle,
   ShieldCheck,
   Users,
@@ -84,8 +85,9 @@ export default function PublicLanding({
           <span>Amar Campus</span>
         </a>
         <nav className="public-nav" aria-label="Main navigation">
-          <a href="#activities">Campus activity</a>
-          <a href="#features">What you can do</a>
+          <a href="#campus-connect">Campus Connect</a>
+          <a href="#campus-connect">Campus activity</a>
+          <a href="#features">Explore features</a>
           <a href="#how-it-works">How it works</a>
         </nav>
         <div className="public-header-actions">
@@ -97,22 +99,38 @@ export default function PublicLanding({
       <section className="public-hero">
         <div className="public-hero-copy">
           <p className="public-eyebrow"><span /> BANGLADESH'S PRIVATE-UNIVERSITY COMMUNITY</p>
-          <h1>Your campus life,<br /><em>all in one place.</em></h1>
-          <p className="public-hero-lead">Discover what students are learning, sharing, building and looking for across Bangladesh. Explore first. Join when you are ready.</p>
+          <h1>Meet your people.<br /><em>Find your campus circle.</em></h1>
+          <p className="public-hero-lead">Campus Connect helps verified university students discover people at their own university. A connection becomes a match only when both students choose each other. Explore Amar Campus first—no account required.</p>
           <div className="public-hero-actions">
-            <a className="public-primary-cta" href="#activities">Explore campus activity <ArrowRight size={17} /></a>
-            <button className="public-secondary-cta" onClick={onJoin}>Create your account</button>
+            <a className="public-primary-cta" href="#activities">Discover Campus Connect <ArrowRight size={17} /></a>
+            <button className="public-secondary-cta" onClick={onJoin}>Join Amar Campus</button>
           </div>
-          <div className="public-trust-note"><ShieldCheck size={16} /> Browsing is open. Student-only actions stay protected.</div>
+          <div className="public-trust-note"><ShieldCheck size={16} /> Mutual matches only. No public like counts. Messaging stays private.</div>
         </div>
         <div className="public-hero-art" aria-label="Campus community illustration">
           <div className="public-art-orbit public-art-orbit-one" />
           <div className="public-art-orbit public-art-orbit-two" />
           <div className="public-art-center"><GraduationCap size={54} strokeWidth={1.35} /></div>
-          <div className="public-art-card public-art-card-top"><BookOpen size={17} /><span><strong>Study together</strong><small>Find your study circle</small></span></div>
-          <div className="public-art-card public-art-card-bottom"><Users size={17} /><span><strong>Campus community</strong><small>Ideas, people, opportunities</small></span></div>
+          <div className="public-art-card public-art-card-top"><Heart size={17} /><span><strong>Campus Connect</strong><small>Only mutual interest becomes a match</small></span></div>
+          <div className="public-art-card public-art-card-bottom"><ShieldCheck size={17} /><span><strong>Privacy by design</strong><small>Verified campus · controlled chat</small></span></div>
           <span className="public-art-spark public-art-spark-one">✳</span>
           <span className="public-art-spark public-art-spark-two">✦</span>
+        </div>
+      </section>
+
+      <section className="public-connect-section" id="campus-connect">
+        <div className="public-connect-copy">
+          <p className="public-eyebrow">THE FIRST FEATURE TO EXPLORE</p>
+          <h2>Campus Connect.<br /><em>Connection by mutual choice.</em></h2>
+          <p>Meet discoverable, verified students from your own university. Your interest stays private. Neither person is told about a like unless the other person likes back.</p>
+          <button className="public-primary-cta" onClick={onJoin}>Get started with Campus Connect <ArrowRight size={16} /></button>
+          <small>Campus Connect is opt-in and intended for adults (18+). It is not a public dating feed.</small>
+        </div>
+        <div className="public-connect-steps">
+          <article><span>01</span><div><strong>Choose to be discoverable</strong><p>Only verified students who opt in and confirm they are 18 or older can participate.</p></div></article>
+          <article><span>02</span><div><strong>Like privately</strong><p>Likes are not shown publicly and are not disclosed to the other student.</p></div></article>
+          <article><span>03</span><div><strong>Match only when mutual</strong><p>A private match appears only after both students like each other.</p></div></article>
+          <article><span>04</span><div><strong>Message with control</strong><p>Messaging is available only inside an active mutual match. Either person can unmatch, block or report.</p></div></article>
         </div>
       </section>
 
@@ -161,11 +179,13 @@ export default function PublicLanding({
         <div className="public-section-heading">
           <div><p className="public-eyebrow">BUILT AROUND STUDENT LIFE</p><h2>One campus space. Many ways to use it.</h2></div>
         </div>
-        <div className="public-feature-grid">
-          <article><span><Users size={20} /></span><h3>People & communities</h3><p>Discover students, campus groups, clubs and people with shared interests.</p></article>
-          <article><span><BookOpen size={20} /></span><h3>Study & academic help</h3><p>Find study partners, join subject groups, ask questions and access peer tutoring.</p></article>
-          <article><span><BriefcaseBusiness size={20} /></span><h3>Marketplace & opportunities</h3><p>Explore student listings, internships, scholarships and campus opportunities.</p></article>
-          <article><span><CalendarDays size={20} /></span><h3>Events & campus updates</h3><p>Keep up with university events, announcements, clubs and activities.</p></article>
+        <div className="public-feature-grid public-feature-grid-six">
+          <article><span><CalendarDays size={20} /></span><h3>University announcements & events</h3><p>Discover campus notices, event schedules, RSVP opportunities and student activities.</p></article>
+          <article><span><Users size={20} /></span><h3>Clubs & societies</h3><p>Explore student clubs, societies, communities, memberships and their upcoming programs.</p></article>
+          <article><span><BookOpen size={20} /></span><h3>Study & academic collaboration</h3><p>Find study groups, academic questions, shared resources, study partners and peer tutoring.</p></article>
+          <article><span><BriefcaseBusiness size={20} /></span><h3>Student marketplace</h3><p>Browse student listings for books, devices, accommodation and useful campus services.</p></article>
+          <article><span><GraduationCap size={20} /></span><h3>Jobs & opportunities</h3><p>Find internships, scholarships, competitions and career opportunities.</p></article>
+          <article><span><Search size={20} /></span><h3>University discovery</h3><p>Explore public university pages, campus information and public student activity.</p></article>
         </div>
       </section>
 
@@ -174,7 +194,7 @@ export default function PublicLanding({
         <ol>
           <li><span>01</span><div><strong>Explore publicly</strong><p>Browse the public feed and learn what Amar Campus offers.</p></div></li>
           <li><span>02</span><div><strong>Create your account</strong><p>Sign up only when you want to participate or personalize your experience.</p></div></li>
-          <li><span>03</span><div><strong>Verify your campus</strong><p>Complete student verification for campus-only spaces and trusted connections.</p></div></li>
+          <li><span>03</span><div><strong>Verify your campus</strong><p>Complete student verification before entering protected campus communities and Campus Connect.</p></div></li>
         </ol>
       </section>
 
