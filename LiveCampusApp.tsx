@@ -649,51 +649,111 @@ function SignInPage({
   onSent: (message: string) => void;
 }) {
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) return;
     setSending(true);
     onError("");
     try {
       const { error: authError } = await client.auth.signInWithOtp({
-        email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: window.location.origin },
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo: window.location.origin,
+          shouldCreateUser: true,
+        },
       });
       if (authError) throw authError;
+      setEmail(normalizedEmail);
       setSent(true);
-      onSent("Sign-in link sent. Check your email to continue.");
+      onSent("A secure sign-in link and one-time code have been sent. Check your inbox.");
     } catch (authError) {
       onError(messageOf(authError));
     } finally {
       setSending(false);
     }
   };
+
+  const verifyCode = async (event: FormEvent) => {
+    event.preventDefault();
+    const token = code.replace(/\\s/g, "");
+    if (!/^\\d{6}$/.test(token)) {
+      onError("Enter the 6-digit code from your email.");
+      return;
+    }
+    setVerifying(true);
+    onError("");
+    try {
+      const { error: verifyError } = await client.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token,
+        type: "email",
+      });
+      if (verifyError) throw verifyError;
+      onSent("Email verified. Signing you in…");
+    } catch (verifyError) {
+      onError(messageOf(verifyError));
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   return (
     <main className="live-auth-page">
       <section className="live-auth-card">
         <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
         <p className="live-eyebrow">YOUR UNIVERSITY COMMUNITY</p>
         <h1>Welcome to Amar Campus</h1>
-        <p>Sign in with your university email. We’ll email a secure one-time link.</p>
+        <p>Sign in or create your student account using your email. We’ll send a secure one-time link and a 6-digit verification code.</p>
         <form className="live-form" onSubmit={(event) => void submit(event)}>
-          <label htmlFor="campus-email">University email</label>
+          <label htmlFor="campus-email">Email address</label>
           <input
             id="campus-email"
             type="email"
             autoComplete="email"
             required
+            maxLength={254}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setSent(false);
+              setCode("");
+            }}
             placeholder="you@university.edu"
           />
-          <button className="live-button" disabled={sending}>
-            {sending ? "Sending…" : sent ? "Send another sign-in link" : "Email me a sign-in link"}
+          <button className="live-button" disabled={sending || !email.trim()}>
+            {sending ? "Sending…" : sent ? "Resend sign-in code" : "Continue with email"}
           </button>
         </form>
-        {sent && <p className="live-success"><CheckCircle2 size={16} /> Check your inbox and open the sign-in link on this device.</p>}
+        {sent && (
+          <form className="live-form" onSubmit={(event) => void verifyCode(event)}>
+            <label htmlFor="campus-email-code">6-digit email verification code</label>
+            <input
+              id="campus-email-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              minLength={6}
+              maxLength={6}
+              required
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+              placeholder="123456"
+            />
+            <button className="live-button" disabled={verifying || code.length !== 6}>
+              {verifying ? "Verifying…" : "Verify email and sign in"}
+            </button>
+            <small className="live-muted">You can also open the secure sign-in link in the same email.</small>
+          </form>
+        )}
         {error && <p className="live-error" role="alert">{error}</p>}
-        <small className="live-muted">Only confirmed, campus-eligible students can access campus content.</small>
+        <small className="live-muted">Only confirmed, campus-eligible students can access campus content. Never share your sign-in code with anyone.</small>
       </section>
     </main>
   );
