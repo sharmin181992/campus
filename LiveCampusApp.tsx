@@ -289,12 +289,34 @@ function AuthenticatedApp({
       view === "saved"
         ? posts.filter((post) => savedIds.includes(post.id))
         : posts;
-    return source.filter((post) =>
+    const matching = source.filter((post) =>
       `${post.title} ${post.body} ${post.subject ?? ""} ${post.author.display_name} ${kindLabels[post.kind]}`
         .toLocaleLowerCase()
         .includes(needle),
     );
-  }, [posts, query, savedIds, view]);
+    if (view === "saved") {
+      return matching.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    }
+
+    // Transparent campus recommendations: freshness + relevance to the student's
+    // department. No hidden popularity, paid ranking, or fabricated engagement.
+    const department = profile?.department?.trim().toLocaleLowerCase() ?? "";
+    const score = (post: PostWithAuthor) => {
+      const ageHours = Math.max(0, (Date.now() - Date.parse(post.created_at)) / 3_600_000);
+      const freshness = 24 * Math.exp(-ageHours / 72);
+      const subject = (post.subject ?? "").toLocaleLowerCase();
+      const authorDepartment = (post.author.department ?? "").toLocaleLowerCase();
+      const departmentMatch = Boolean(department && (
+        subject === department ||
+        subject.includes(department) ||
+        department.includes(subject) ||
+        authorDepartment === department
+      )) ? 10 : 0;
+      const searchMatch = needle && post.title.toLocaleLowerCase().startsWith(needle) ? 4 : 0;
+      return freshness + departmentMatch + searchMatch;
+    };
+    return matching.sort((a, b) => score(b) - score(a));
+  }, [posts, profile, query, savedIds, view]);
 
   const announce = (text: string) => {
     setNotice(text);
