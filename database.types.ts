@@ -302,6 +302,29 @@ type PublicTables = {
       review?: string;
     }
   >;
+  campus_connect_likes: Table<
+    { from_user_id: string; to_user_id: string; created_at: string },
+    { from_user_id: string; to_user_id: string },
+    never
+  >;
+  campus_connect_matches: Table<
+    {
+      id: string;
+      user_one_id: string;
+      user_two_id: string;
+      university_id: string;
+      status: "active" | "unmatched";
+      matched_at: string;
+      ended_at: string | null;
+    },
+    never,
+    never
+  >;
+  campus_connect_messages: Table<
+    { id: string; match_id: string; sender_id: string; body: string; created_at: string },
+    never,
+    never
+  >;
   notifications: Table<
     {
       id: string;
@@ -344,7 +367,31 @@ export type Database = {
         Relationships: [];
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      campus_connect_discover: {
+        Args: { result_limit?: number };
+        Returns: {
+          student_id: string;
+          display_name: string;
+          department: string | null;
+          study_year: number | null;
+          bio: string;
+          avatar_path: string | null;
+        }[];
+      };
+      campus_connect_like: {
+        Args: { target_user_id: string };
+        Returns: { is_match: boolean; created_match_id: string | null }[];
+      };
+      campus_connect_unmatch: {
+        Args: { target_match_id: string };
+        Returns: boolean;
+      };
+      campus_connect_send_message: {
+        Args: { target_match_id: string; message_body: string };
+        Returns: string;
+      };
+    };
     Enums: {
       campus_staff_role: "ambassador" | "moderator" | "admin";
       campus_post_kind: "study_partner" | "tutoring" | "marketplace" | "need";
