@@ -205,3 +205,99 @@ REVOKE ALL ON FUNCTION public.campus_connect_unmatch(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.campus_connect_unmatch(uuid) TO authenticated;
 
 -- No direct client writes to likes or matches; the like/unmatch RPCs are the only mutation path.
+
+
+-- Discovery returns only a minimal campus-scoped profile projection to an eligible
+-- authenticated student. It never exposes incoming likes or users outside their university.
+CREATE OR REPLACE FUNCTION public.campus_connect_discover(result_limit integer DEFAULT 20)
+RETURNS TABLE (
+  student_id uuid,
+  display_name text,
+  department text,
+  study_year smallint,
+  bio text,
+  avatar_path text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  actor uuid := auth.uid();
+  actor_profile public.profiles%ROWTYPE;
+BEGIN
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  SELECT * INTO actor_profile FROM public.profiles WHERE id = actor;
+  IF actor_profile.id IS NULL
+     OR actor_profile.verification_status <> 'verified'
+     OR NOT actor_profile.campus_connect_enabled
+     OR actor_profile.campus_connect_adult_confirmed_at IS NULL
+     OR actor_profile.university_id IS NULL
+  THEN RAISE EXCEPTION 'Enable Campus Connect and complete student verification first'; END IF;
+
+  RETURN QUERY
+  SELECT p.id, p.display_name, p.department, p.study_year, p.bio, p.avatar_path
+  FROM public.profiles p
+  WHERE p.id <> actor
+    AND p.university_id = actor_profile.university_id
+    AND p.verification_status = 'verified'
+    AND p.is_discoverable IS TRUE
+    AND p.campus_connect_enabled IS TRUE
+    AND p.campus_connect_adult_confirmed_at IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.student_blocks b
+      WHERE (b.blocker_id = actor AND b.blocked_id = p.id)
+         OR (b.blocker_id = p.id AND b.blocked_id = actor)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.campus_connect_likes l
+      WHERE l.from_user_id = actor AND l.to_user_id = p.id
+    )
+  ORDER BY p.created_at DESC
+  LIMIT LEAST(GREATEST(COALESCE(result_limit, 20), 1), 40);
+END;
+$$;
+
+-- Controlled message send path: active mutual match only, no block, bounded rate.
+CREATE OR REPLACE FUNCTION public.campus_connect_send_message(target_match_id uuid, message_body text)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  actor uuid := auth.uid();
+  new_message_id uuid;
+BEGIN
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF char_length(btrim(message_body)) NOT BETWEEN 1 AND 2000 THEN
+    RAISE EXCEPTION 'Message must be between 1 and 2000 characters';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.campus_connect_matches m
+    WHERE m.id = target_match_id
+      AND m.status = 'active'
+      AND actor IN (m.user_one_id, m.user_two_id)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.student_blocks b
+        WHERE (b.blocker_id = m.user_one_id AND b.blocked_id = m.user_two_id)
+           OR (b.blocker_id = m.user_two_id AND b.blocked_id = m.user_one_id)
+      )
+  ) THEN RAISE EXCEPTION 'Messaging is available only in an active, unblocked mutual match'; END IF;
+
+  IF (SELECT count(*) FROM public.campus_connect_messages
+      WHERE sender_id = actor AND created_at > now() - interval '5 minutes') >= 20
+  THEN RAISE EXCEPTION 'Message rate limit reached'; END IF;
+
+  INSERT INTO public.campus_connect_messages(match_id, sender_id, body)
+  VALUES (target_match_id, actor, btrim(message_body))
+  RETURNING id INTO new_message_id;
+  RETURN new_message_id;
+END;
+$$;
+
+REVOKE INSERT ON public.campus_connect_messages FROM authenticated;
+REVOKE ALL ON FUNCTION public.campus_connect_discover(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.campus_connect_discover(integer) TO authenticated;
+REVOKE ALL ON FUNCTION public.campus_connect_send_message(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.campus_connect_send_message(uuid, text) TO authenticated;
