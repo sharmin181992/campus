@@ -27,6 +27,7 @@ import type {
   UniversityRow,
 } from "./database.types";
 import { supabase, supabaseConfigurationError } from "./supabase";
+import PublicLanding from "./PublicLanding";
 
 type View = "feed" | "saved" | "messages" | "tutoring" | "profile" | "moderation";
 type PostKind = CampusPostRow["kind"];
@@ -138,6 +139,7 @@ function AuthenticatedApp({
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [authReady, setAuthReady] = useState(false);
+  const [showSignIn, setShowSignIn] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -333,13 +335,15 @@ function AuthenticatedApp({
   }
 
   if (!user) {
-    return (
+    return showSignIn ? (
       <SignInPage
         client={client}
         error={error}
         onError={setError}
         onSent={announce}
       />
+    ) : (
+      <PublicLanding client={client} onJoin={() => setShowSignIn(true)} />
     );
   }
 
@@ -539,6 +543,7 @@ function AuthenticatedApp({
                     amount: values.amount === "" ? null : Number(values.amount),
                     currency: "BDT",
                     item_condition: values.kind === "marketplace" ? "good" : null,
+                    public_visible: values.publicVisible,
                   });
                   if (insertError) {
                     setError(insertError.message);
@@ -958,7 +963,7 @@ function FeedView({
   onQuery: (value: string) => void;
   onSave: (id: string) => Promise<void>;
   onStatus: (post: PostWithAuthor, status: PostStatus) => Promise<void>;
-  onCreate: (values: { kind: PostKind; title: string; body: string; subject: string; amount: string }) => Promise<boolean>;
+  onCreate: (values: { kind: PostKind; title: string; body: string; subject: string; amount: string; publicVisible: boolean }) => Promise<boolean>;
   onAction: (post: PostWithAuthor) => Promise<void>;
   onReport: (post: PostWithAuthor) => Promise<void>;
   onBlock: (post: PostWithAuthor) => Promise<void>;
@@ -969,6 +974,7 @@ function FeedView({
   const [body, setBody] = useState("");
   const [subject, setSubject] = useState("");
   const [amount, setAmount] = useState("");
+  const [publicVisible, setPublicVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -982,6 +988,7 @@ function FeedView({
         body: body.trim(),
         subject: subject.trim(),
         amount,
+        publicVisible,
       });
       if (!created) return;
       setComposer(false);
@@ -989,6 +996,7 @@ function FeedView({
       setBody("");
       setSubject("");
       setAmount("");
+      setPublicVisible(false);
     } finally {
       setSubmitting(false);
     }
@@ -1049,6 +1057,10 @@ function FeedView({
               <input type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
             </label>
           )}
+          <label className="public-post-optin">
+            <input type="checkbox" checked={publicVisible} onChange={(event) => setPublicVisible(event.target.checked)} />
+            <span><strong>Show this post in the public campus preview</strong><small>Optional. Your post text and university name will be visible to visitors. Your profile, contact details and exact location will not be shown.</small></span>
+          </label>
           <div className="live-form-actions">
             <button className="live-button" type="submit" disabled={submitting}>
               {submitting ? "Publishing…" : "Publish post"}
