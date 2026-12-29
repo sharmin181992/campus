@@ -306,7 +306,7 @@ function AuthenticatedApp({
       const freshness = 24 * Math.exp(-ageHours / 72);
       const subject = (post.subject ?? "").toLocaleLowerCase();
       const authorDepartment = (post.author.department ?? "").toLocaleLowerCase();
-      const departmentMatch = Boolean(department && (
+      const departmentMatch = Boolean(department && subject && (
         subject === department ||
         subject.includes(department) ||
         department.includes(subject) ||
