@@ -33,6 +33,8 @@ export type ProfileRow = {
   bio: string;
   avatar_path: string | null;
   is_discoverable: boolean;
+  campus_connect_enabled: boolean;
+  campus_connect_adult_confirmed_at: string | null;
   verification_status: "pending" | "verified" | "rejected";
   verified_at: string | null;
   created_at: string;
@@ -78,6 +80,8 @@ type PublicTables = {
           | "bio"
           | "avatar_path"
           | "is_discoverable"
+          | "campus_connect_enabled"
+          | "campus_connect_adult_confirmed_at"
         >
       >
   >;
