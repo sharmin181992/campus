@@ -71,15 +71,12 @@ CREATE POLICY "active matched students read messages"
         AND (select auth.uid()) IN (m.user_one_id, m.user_two_id)
     )
     AND NOT EXISTS (
-      SELECT 1 FROM public.student_blocks b
-      WHERE (b.blocker_id = (select auth.uid()) AND b.blocked_id = (
-        SELECT CASE WHEN m.user_one_id = (select auth.uid()) THEN m.user_two_id ELSE m.user_one_id END
-        FROM public.campus_connect_matches m WHERE m.id = match_id
-      ))
-      OR (b.blocked_id = (select auth.uid()) AND b.blocker_id = (
-        SELECT CASE WHEN m.user_one_id = (select auth.uid()) THEN m.user_two_id ELSE m.user_one_id END
-        FROM public.campus_connect_matches m WHERE m.id = match_id
-      ))
+      SELECT 1
+      FROM public.campus_connect_matches m
+      JOIN public.student_blocks b
+        ON (b.blocker_id = m.user_one_id AND b.blocked_id = m.user_two_id)
+        OR (b.blocker_id = m.user_two_id AND b.blocked_id = m.user_one_id)
+      WHERE m.id = match_id
     )
   );
 
@@ -187,9 +184,20 @@ BEGIN
   WHERE id = target_match_id
     AND status = 'active'
     AND auth.uid() IN (user_one_id, user_two_id);
+  IF FOUND THEN
+    DELETE FROM public.campus_connect_likes
+    WHERE (from_user_id = auth.uid() AND to_user_id IN (
+      SELECT CASE WHEN user_one_id = auth.uid() THEN user_two_id ELSE user_one_id END
+      FROM public.campus_connect_matches WHERE id = target_match_id
+    ))
+    OR (to_user_id = auth.uid() AND from_user_id IN (
+      SELECT CASE WHEN user_one_id = auth.uid() THEN user_two_id ELSE user_one_id END
+      FROM public.campus_connect_matches WHERE id = target_match_id
+    ));
+  END IF;
   RETURN FOUND;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.campus_connect_like(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.campus_connect_like(uuid) TO authenticated;
