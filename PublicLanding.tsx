@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import type { supabase } from "./supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 type PublicActivity = {
   id: string;
@@ -43,7 +44,7 @@ export default function PublicLanding({
   client,
   onJoin,
 }: {
-  client: NonNullable<typeof supabase>;
+  client: SupabaseClient<Database>;
   onJoin: () => void;
 }) {
   const [activities, setActivities] = useState<PublicActivity[]>([]);
@@ -58,16 +59,7 @@ export default function PublicLanding({
       try {
         // This view exposes only posts whose authors explicitly opted into public visibility.
         // It intentionally omits student IDs, profile IDs, contact details and precise locations.
-        const publicClient = client as unknown as {
-          from: (table: string) => {
-            select: (columns: string) => {
-              order: (column: string, options: { ascending: boolean }) => {
-                limit: (count: number) => Promise<{ data: PublicActivity[] | null; error: { message: string } | null }>;
-              };
-            };
-          };
-        };
-        const { data, error } = await publicClient
+        const { data, error } = await client
           .from("public_campus_activity")
           .select("id,kind,title,body,subject,created_at,university_name,university_short_name")
           .order("created_at", { ascending: false })
