@@ -705,59 +705,60 @@ function SignInPage({
 
   return (
     <main className="live-auth-page">
-      <section className="live-auth-card">
-        <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
-        <p className="live-eyebrow">YOUR UNIVERSITY COMMUNITY</p>
-        <h1>Welcome to Amar Campus</h1>
-        <p>Sign in or create your student account using your email. We’ll send a secure one-time link and a 6-digit verification code.</p>
-        <form className="live-form" onSubmit={(event) => void submit(event)}>
-          <label htmlFor="campus-email">Email address</label>
-          <input
-            id="campus-email"
-            type="email"
-            autoComplete="email"
-            required
-            maxLength={254}
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setSent(false);
-              setCode("");
-            }}
-            placeholder="you@university.edu"
-          />
-          <button className="live-button" disabled={sending || !email.trim()}>
-            {sending ? "Sending…" : sent ? "Resend sign-in code" : "Continue with email"}
-          </button>
-        </form>
-        {sent && (
-          <form className="live-form" onSubmit={(event) => void verifyCode(event)}>
-            <label htmlFor="campus-email-code">6-digit email verification code</label>
-            <input
-              id="campus-email-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              minLength={6}
-              maxLength={6}
-              required
-              value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
-              placeholder="123456"
-            />
-            <button className="live-button" disabled={verifying || code.length !== 6}>
-              {verifying ? "Verifying…" : "Verify email and sign in"}
-            </button>
-            <small className="live-muted">You can also open the secure sign-in link in the same email.</small>
-          </form>
-        )}
-        {error && <p className="live-error" role="alert">{error}</p>}
-        <small className="live-muted">Only confirmed, campus-eligible students can access campus content. Never share your sign-in code with anyone.</small>
-      </section>
+      <div className="live-auth-shell">
+        <section className="live-auth-story">
+          <a className="live-auth-brand" href="/" aria-label="Amar Campus home">
+            <img className="live-auth-logo" src="/icon.svg" alt="" />
+            <span>Amar Campus</span>
+          </a>
+          <div className="live-auth-copy">
+            <p className="live-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
+            <h1>University life works better <em>together.</em></h1>
+            <p className="live-auth-lead">A trusted space for students in Bangladesh to find study partners, share opportunities, ask for help and build meaningful campus connections.</p>
+            <div className="live-benefit-grid">
+              <article><span>01</span><strong>Find your people</strong><small>Meet verified students from your own university.</small></article>
+              <article><span>02</span><strong>Make progress</strong><small>Study groups, peer tutoring and academic support.</small></article>
+              <article><span>03</span><strong>Discover opportunities</strong><small>Campus marketplace, useful resources and student needs.</small></article>
+            </div>
+            <p className="live-auth-trust"><ShieldAlert size={15} /> Private student verification. Campus-only access. You control what you share.</p>
+          </div>
+          <div className="live-auth-foot"><span>Built for Bangladesh’s university community</span><span>Learn · Connect · Grow</span></div>
+        </section>
+        <section className="live-auth-panel">
+          <div className="live-auth-panel-inner">
+            <p className="live-eyebrow">GET STARTED</p>
+            <h2>Welcome to your campus.</h2>
+            <p className="live-auth-panel-sub">Sign in or create your account with your email. It takes about a minute to get started.</p>
+            <form className="live-form" onSubmit={(event) => void submit(event)}>
+              <label htmlFor="campus-email">Email address</label>
+              <input id="campus-email" type="email" autoComplete="email" required maxLength={254} value={email}
+                onChange={(event) => { setEmail(event.target.value); setSent(false); setCode(""); }}
+                placeholder="name@example.com" />
+              <button className="live-button" disabled={sending || !email.trim()}>
+                {sending ? "Sending secure code…" : sent ? "Resend verification email" : "Continue with email"}
+              </button>
+            </form>
+            {sent && (
+              <form className="live-form live-code-form" onSubmit={(event) => void verifyCode(event)}>
+                <label htmlFor="campus-email-code">Enter your 6-digit email code</label>
+                <input id="campus-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+                  pattern="[0-9]{6}" minLength={6} maxLength={6} required value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                  placeholder="000000" />
+                <button className="live-button" disabled={verifying || code.length !== 6}>
+                  {verifying ? "Verifying…" : "Verify and enter campus"}
+                </button>
+                <small className="live-muted">You can also use the secure sign-in link in the same email.</small>
+              </form>
+            )}
+            {error && <p className="live-error" role="alert">{error}</p>}
+            <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
+            <p className="live-auth-terms">By continuing, you agree to use Amar Campus respectfully and follow campus community guidelines.</p>
+          </div>
+        </section>
+      </div>
     </main>
-  );
-}
+  );}
 
 function SetupProfile({
   client,
@@ -780,7 +781,12 @@ function SetupProfile({
   const [universityId, setUniversityId] = useState(profile.university_id ?? "");
   const [department, setDepartment] = useState(profile.department ?? "");
   const [year, setYear] = useState(profile.study_year?.toString() ?? "");
-  const [method, setMethod] = useState<"university_email" | "student_id">("university_email");
+  const [method, setMethod] = useState<"university_email" | "student_id">("student_id");
+  const selectedUniversity = universities.find((university) => university.id === universityId);
+  const emailDomain = user.email?.split("@")[1]?.toLowerCase() ?? "";
+  const emailDomainAllowed = Boolean(emailDomain && selectedUniversity?.allowed_email_domains.some(
+    (domain) => emailDomain === domain.toLowerCase(),
+  ));
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -788,6 +794,14 @@ function SetupProfile({
     event.preventDefault();
     if (!user.email) {
       onError("Your signed-in account does not have an email address.");
+      return;
+    }
+    if (!universityId || !selectedUniversity) {
+      onError("Select your university from the directory.");
+      return;
+    }
+    if (method === "university_email" && !emailDomainAllowed) {
+      onError("This email domain is not approved for automatic university verification. Choose student ID review instead.");
       return;
     }
     if (method === "student_id" && !file) {
@@ -844,7 +858,7 @@ function SetupProfile({
         <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
         <p className="live-eyebrow">STUDENT SETUP</p>
         <h1>Join your campus</h1>
-        <p>Use your confirmed university account and submit student verification for review.</p>
+        <p>Choose your university, add your study details, and complete a private student check. Your ID is visible only to authorized campus reviewers.</p>
         {universities.length === 0 ? (
           <div className="live-alert">
             No active universities are configured yet. An administrator must activate a campus and its email domains in Supabase before students can join.
