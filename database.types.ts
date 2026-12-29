@@ -53,6 +53,7 @@ export type CampusPostRow = {
   deadline_at: string | null;
   location: string | null;
   status: "open" | "sold" | "solved" | "closed";
+  public_visible: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -96,6 +97,7 @@ type PublicTables = {
           | "deadline_at"
           | "location"
           | "status"
+          | "public_visible"
         >
       >
   >;
@@ -321,7 +323,21 @@ type PublicTables = {
 export type Database = {
   public: {
     Tables: PublicTables;
-    Views: Record<string, never>;
+    Views: {
+      public_campus_activity: {
+        Row: {
+          id: string;
+          kind: "study_partner" | "tutoring" | "marketplace" | "need";
+          title: string;
+          body: string;
+          subject: string | null;
+          created_at: string;
+          university_name: string;
+          university_short_name: string;
+        };
+        Relationships: [];
+      };
+    };
     Functions: Record<string, never>;
     Enums: {
       campus_staff_role: "ambassador" | "moderator" | "admin";
