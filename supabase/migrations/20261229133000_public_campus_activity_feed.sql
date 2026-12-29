@@ -6,11 +6,30 @@ ALTER TABLE public.campus_posts
 COMMENT ON COLUMN public.campus_posts.public_visible IS
   'When true, the post may appear in the anonymous public activity preview. Private by default.';
 
--- A narrowly scoped view is the only anonymous read surface. It deliberately excludes
--- author IDs, profile data, exact location, pricing, media paths, and interaction records.
+-- Anonymous visitors receive column-level access only to fields needed for this view.
+-- Do not grant anon unrestricted SELECT on campus_posts or profiles.
+REVOKE SELECT ON public.campus_posts FROM anon;
+GRANT SELECT (id, university_id, kind, title, body, subject, status, public_visible, created_at)
+  ON public.campus_posts TO anon;
+
+REVOKE SELECT ON public.universities FROM anon;
+GRANT SELECT (id, name, short_name, active)
+  ON public.universities TO anon;
+
+DROP POLICY IF EXISTS "anonymous visitors read explicitly public posts" ON public.campus_posts;
+CREATE POLICY "anonymous visitors read explicitly public posts"
+  ON public.campus_posts
+  FOR SELECT
+  TO anon
+  USING (public_visible IS TRUE AND status = 'open');
+
+-- security_invoker makes the view obey the caller's underlying table privileges and RLS.
+-- security_barrier prevents unsafe predicate reordering across the public/private boundary.
+-- The projection intentionally excludes author IDs, profile data, exact location, pricing,
+-- media paths, private replies, and interaction records.
 DROP VIEW IF EXISTS public.public_campus_activity;
 CREATE VIEW public.public_campus_activity
-WITH (security_barrier = true)
+WITH (security_invoker = true, security_barrier = true)
 AS
 SELECT
   p.id,
