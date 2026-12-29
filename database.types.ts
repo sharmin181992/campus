@@ -335,6 +335,8 @@ export type Database = {
           university_name: string;
           university_short_name: string;
         };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
     };
