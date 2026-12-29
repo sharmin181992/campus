@@ -1000,7 +1000,7 @@ function FeedView({
         <div>
           <p className="live-eyebrow">YOUR VERIFIED CAMPUS</p>
           <h1>{view === "saved" ? "Saved posts" : "Campus feed"}</h1>
-          <p>Connect, study, share, and help students in your campus community.</p>
+          <p>{view === "saved" ? "Your bookmarked campus resources." : "Recommended by recency and study relevance. No paid or popularity-based ranking."}</p>
         </div>
         {view === "feed" && (
           <button
