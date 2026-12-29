@@ -8,11 +8,11 @@ COMMENT ON COLUMN public.campus_posts.public_visible IS
 
 -- Anonymous visitors receive column-level access only to fields needed for this view.
 -- Do not grant anon unrestricted SELECT on campus_posts or profiles.
-REVOKE SELECT ON public.campus_posts FROM anon;
+REVOKE ALL PRIVILEGES ON public.campus_posts FROM anon;
 GRANT SELECT (id, university_id, kind, title, body, subject, status, public_visible, created_at)
   ON public.campus_posts TO anon;
 
-REVOKE SELECT ON public.universities FROM anon;
+REVOKE ALL PRIVILEGES ON public.universities FROM anon;
 GRANT SELECT (id, name, short_name, active)
   ON public.universities TO anon;
 
