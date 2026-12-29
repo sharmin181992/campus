@@ -86,7 +86,7 @@ export default function PublicLanding({
         </a>
         <nav className="public-nav" aria-label="Main navigation">
           <a href="#campus-connect">Campus Connect</a>
-          <a href="#campus-connect">Campus activity</a>
+          <a href="#activities">Campus activity</a>
           <a href="#features">Explore features</a>
           <a href="#how-it-works">How it works</a>
         </nav>
@@ -102,7 +102,7 @@ export default function PublicLanding({
           <h1>Meet your people.<br /><em>Find your campus circle.</em></h1>
           <p className="public-hero-lead">Campus Connect helps verified university students discover people at their own university. A connection becomes a match only when both students choose each other. Explore Amar Campus first—no account required.</p>
           <div className="public-hero-actions">
-            <a className="public-primary-cta" href="#activities">Discover Campus Connect <ArrowRight size={17} /></a>
+            <a className="public-primary-cta" href="#campus-connect">Discover Campus Connect <ArrowRight size={17} /></a>
             <button className="public-secondary-cta" onClick={onJoin}>Join Amar Campus</button>
           </div>
           <div className="public-trust-note"><ShieldCheck size={16} /> Mutual matches only. No public like counts. Messaging stays private.</div>
