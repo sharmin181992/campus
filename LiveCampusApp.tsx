@@ -3,7 +3,6 @@ import {
   Bell,
   Bookmark,
   BookOpen,
-  CheckCircle2,
   LogOut,
   MessageCircle,
   Plus,
