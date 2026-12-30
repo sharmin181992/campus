@@ -57,11 +57,11 @@ export default function AcademicCollaboration({ client, user, profile, onError, 
     if (!profile.university_id || !title.trim() || !details.trim()) return;
     setBusy(true); onError("");
     try {
-      const { data: post, error: postError } = await client.from("campus_posts").insert({
+      const { error: postError } = await client.from("campus_posts").insert({
         university_id: profile.university_id, author_id: user.id, kind: "study_partner",
         title: title.trim(), body: details.trim(), subject: subject.trim() || null,
         currency: "BDT", public_visible: false,
-      }).select("id").single();
+      });
       if (postError) throw postError;
       // The database trigger create_study_group_for_post atomically creates
       // the study_groups row and its creator membership for study_partner posts.
