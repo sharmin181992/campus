@@ -29,8 +29,9 @@ import type {
 import { supabase, supabaseConfigurationError } from "./supabase";
 import PublicLanding from "./PublicLanding";
 import CampusConnect from "./CampusConnect";
+import AcademicCollaboration from "./AcademicCollaboration";
 
-type View = "feed" | "saved" | "campus-connect" | "messages" | "tutoring" | "profile" | "moderation";
+type View = "feed" | "saved" | "campus-connect" | "academic" | "messages" | "tutoring" | "profile" | "moderation";
 type PostKind = CampusPostRow["kind"];
 type PostStatus = CampusPostRow["status"];
 type StaffRole = "ambassador" | "moderator" | "admin";
@@ -482,6 +483,9 @@ function AuthenticatedApp({
           <button className={view === "campus-connect" ? "live-nav-active" : ""} onClick={() => setView("campus-connect")}>
             <Users size={17} /> Campus Connect
           </button>
+          <button className={view === "academic" ? "live-nav-active" : ""} onClick={() => setView("academic")}>
+            <BookOpen size={17} /> Study groups
+          </button>
           <button className={view === "messages" ? "live-nav-active" : ""} onClick={() => setView("messages")}>
             <MessageCircle size={17} /> Messages
           </button>
@@ -504,7 +508,9 @@ function AuthenticatedApp({
 
         <main className="live-content">
           {error && <div className="live-alert" role="alert">{error}</div>}
-          {view === "campus-connect" ? (
+          {view === "academic" ? (
+            <AcademicCollaboration client={client} user={user} profile={profile} onError={setError} onNotice={announce} />
+          ) : view === "campus-connect" ? (
             <CampusConnect client={client} user={user} profile={profile} universityName={university?.name ?? "your university"} onProfileChanged={refresh} onError={setError} />
           ) : view === "feed" || view === "saved" ? (
             <FeedView
