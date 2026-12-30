@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "build": "vite build",
     "deploy:firebase": "node check-deploy-config.mjs && npm run build && firebase deploy --only hosting",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:browser-smoke": "node scripts/browser-smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
