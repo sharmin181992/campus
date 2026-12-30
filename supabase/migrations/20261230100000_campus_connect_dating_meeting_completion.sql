@@ -112,7 +112,8 @@ BEGIN
   END IF;
   SELECT * INTO a FROM public.profiles WHERE id = actor;
   SELECT * INTO b FROM public.profiles WHERE id = target_user_id;
-  IF a.verification_status <> 'verified' OR b.verification_status <> 'verified'
+  IF a.id IS NULL OR b.id IS NULL
+     OR a.verification_status <> 'verified' OR b.verification_status <> 'verified'
      OR a.university_id IS NULL OR a.university_id <> b.university_id
      OR NOT a.campus_connect_enabled OR a.campus_connect_paused
      OR NOT b.campus_connect_enabled OR b.campus_connect_paused
@@ -125,8 +126,15 @@ BEGIN
        OR (blocker_id=target_user_id AND blocked_id=actor)) THEN
     RAISE EXCEPTION 'This connection is unavailable';
   END IF;
-  INSERT INTO public.campus_connect_passes(from_user_id,to_user_id)
-  VALUES(actor,target_user_id) ON CONFLICT DO NOTHING;
+  IF NOT EXISTS (SELECT 1 FROM public.campus_connect_passes
+    WHERE from_user_id=actor AND to_user_id=target_user_id) THEN
+    IF (SELECT count(*) FROM public.campus_connect_passes
+        WHERE from_user_id=actor AND created_at>now()-interval '24 hours')>=100 THEN
+      RAISE EXCEPTION 'Daily pass limit reached';
+    END IF;
+    INSERT INTO public.campus_connect_passes(from_user_id,to_user_id)
+    VALUES(actor,target_user_id) ON CONFLICT DO NOTHING;
+  END IF;
 END;
 $$;
 
@@ -150,6 +158,18 @@ BEGIN
   WHERE status='active'
     AND ((user_one_id=actor AND user_two_id=target_user_id)
       OR (user_one_id=target_user_id AND user_two_id=actor));
+  DELETE FROM public.campus_connect_messages
+  WHERE match_id IN (
+    SELECT id FROM public.campus_connect_matches
+    WHERE (user_one_id=actor AND user_two_id=target_user_id)
+       OR (user_one_id=target_user_id AND user_two_id=actor)
+  );
+  DELETE FROM public.campus_connect_meeting_plans
+  WHERE match_id IN (
+    SELECT id FROM public.campus_connect_matches
+    WHERE (user_one_id=actor AND user_two_id=target_user_id)
+       OR (user_one_id=target_user_id AND user_two_id=actor)
+  );
   DELETE FROM public.campus_connect_likes
   WHERE (from_user_id=actor AND to_user_id=target_user_id)
      OR (from_user_id=target_user_id AND to_user_id=actor);
@@ -170,13 +190,13 @@ DECLARE actor uuid := auth.uid();
 new_id uuid;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
-  IF meeting_time <= now() OR meeting_time > now() + interval '90 days' THEN
+  IF meeting_time IS NULL OR meeting_time <= now() OR meeting_time > now() + interval '90 days' THEN
     RAISE EXCEPTION 'Choose a future time within 90 days';
   END IF;
-  IF char_length(btrim(venue)) NOT BETWEEN 2 AND 160 OR char_length(coalesce(message,'')) > 500 THEN
+  IF venue IS NULL OR char_length(btrim(venue)) NOT BETWEEN 2 AND 160 OR char_length(coalesce(message,'')) > 500 THEN
     RAISE EXCEPTION 'Invalid meeting details';
   END IF;
-  IF venue_kind NOT IN ('campus_public','cafe','public_place','online') THEN
+  IF venue_kind IS NULL OR venue_kind NOT IN ('campus_public','cafe','public_place','online') THEN
     RAISE EXCEPTION 'Choose a public or online meeting venue';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.campus_connect_matches m
@@ -329,6 +349,41 @@ REVOKE ALL ON FUNCTION public.campus_connect_pass(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_block(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_propose_meeting(uuid,text,text,timestamptz,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_respond_meeting(uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.campus_connect_discover(integer) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.campus_connect_like(uuid) FROM PUBLIC, anon;
+
+-- An unmatched conversation is permanently closed. Clear its private history so a
+-- later fresh mutual match cannot expose messages or meeting plans from the old match.
+CREATE OR REPLACE FUNCTION public.campus_connect_unmatch(target_match_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE actor uuid := auth.uid(); did_unmatch boolean := false;
+BEGIN
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  UPDATE public.campus_connect_matches
+  SET status='unmatched', ended_at=now()
+  WHERE id=target_match_id AND status='active'
+    AND actor IN (user_one_id,user_two_id);
+  did_unmatch := FOUND;
+  IF did_unmatch THEN
+    DELETE FROM public.campus_connect_messages WHERE match_id=target_match_id;
+    DELETE FROM public.campus_connect_meeting_plans WHERE match_id=target_match_id;
+    DELETE FROM public.campus_connect_likes
+    WHERE (from_user_id=actor AND to_user_id IN (
+      SELECT CASE WHEN user_one_id=actor THEN user_two_id ELSE user_one_id END
+      FROM public.campus_connect_matches WHERE id=target_match_id
+    )) OR (to_user_id=actor AND from_user_id IN (
+      SELECT CASE WHEN user_one_id=actor THEN user_two_id ELSE user_one_id END
+      FROM public.campus_connect_matches WHERE id=target_match_id
+    ));
+  END IF;
+  RETURN did_unmatch;
+END;
+$;
+REVOKE ALL ON FUNCTION public.campus_connect_unmatch(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.campus_connect_unmatch(uuid) TO authenticated;
 
 
 -- Enable realtime delivery for newly inserted match messages when the standard
