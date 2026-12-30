@@ -81,9 +81,9 @@ export default function PublicLanding({
   return (
     <main className="public-home">
       <header className="public-header">
-        <a className="public-brand" href="/" aria-label="Amar Campus home">
+        <a className="public-brand" href="/" aria-label="GaGa Campus home">
           <img src="/icon.svg" alt="" />
-          <span>Amar Campus</span>
+          <span>GaGa Campus</span>
         </a>
         <nav className="public-nav" aria-label="Main navigation">
           <a href="#campus-connect">Campus Connect</a>
@@ -93,7 +93,7 @@ export default function PublicLanding({
         </nav>
         <div className="public-header-actions">
           <button className="public-login-link" onClick={onJoin}>Log in</button>
-          <button className="public-join-button" onClick={onJoin}>Join Amar Campus <ArrowRight size={15} /></button>
+          <button className="public-join-button" onClick={onJoin}>Join GaGa Campus <ArrowRight size={15} /></button>
         </div>
       </header>
 
@@ -101,10 +101,10 @@ export default function PublicLanding({
         <div className="public-hero-copy">
           <p className="public-eyebrow"><span /> BANGLADESH'S PRIVATE-UNIVERSITY COMMUNITY</p>
           <h1>Meet your people.<br /><em>Find your campus circle.</em></h1>
-          <p className="public-hero-lead">Campus Connect helps verified university students discover people at their own university. A connection becomes a match only when both students choose each other. Explore Amar Campus first—no account required.</p>
+          <p className="public-hero-lead">Campus Connect helps verified university students discover people at their own university. A connection becomes a match only when both students choose each other. Explore GaGa Campus first—no account required.</p>
           <div className="public-hero-actions">
             <a className="public-primary-cta" href="#campus-connect">Discover Campus Connect <ArrowRight size={17} /></a>
-            <button className="public-secondary-cta" onClick={onJoin}>Join Amar Campus</button>
+            <button className="public-secondary-cta" onClick={onJoin}>Join GaGa Campus</button>
           </div>
           <div className="public-trust-note"><ShieldCheck size={16} /> Mutual matches only. No public like counts. Messaging stays private.</div>
         </div>
@@ -193,7 +193,7 @@ export default function PublicLanding({
       <section className="public-how-section" id="how-it-works">
         <div><p className="public-eyebrow">NO SIGN-IN WALL</p><h2>Look around first.<br /><em>Join when it makes sense.</em></h2></div>
         <ol>
-          <li><span>01</span><div><strong>Explore publicly</strong><p>Browse the public feed and learn what Amar Campus offers.</p></div></li>
+          <li><span>01</span><div><strong>Explore publicly</strong><p>Browse the public feed and learn what GaGa Campus offers.</p></div></li>
           <li><span>02</span><div><strong>Create your account</strong><p>Sign up only when you want to participate or personalize your experience.</p></div></li>
           <li><span>03</span><div><strong>Verify your campus</strong><p>Complete student verification before entering protected campus communities and Campus Connect.</p></div></li>
         </ol>
@@ -203,7 +203,7 @@ export default function PublicLanding({
         <div><p className="public-eyebrow">YOUR CAMPUS IS BETTER TOGETHER</p><h2>Make more of university life.</h2><p>Join the student community when you're ready.</p></div>
         <button onClick={onJoin}>Get started <ArrowRight size={16} /></button>
       </section>
-      <footer className="public-footer"><a className="public-brand" href="/"><img src="/icon.svg" alt="" /><span>Amar Campus</span></a><span>Built for Bangladesh's university community.</span><span>Learn · Connect · Grow</span></footer>
+      <footer className="public-footer"><a className="public-brand" href="/"><img src="/icon.svg" alt="" /><span>GaGa Campus</span></a><span>Built for Bangladesh's university community.</span><span>Learn · Connect · Grow</span></footer>
     </main>
   );
 }
