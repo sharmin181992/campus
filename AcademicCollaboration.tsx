@@ -60,6 +60,7 @@ export default function AcademicCollaboration({ client, user, profile, onError, 
       const { error: postError } = await client.from("campus_posts").insert({
         university_id: profile.university_id, author_id: user.id, kind: "study_partner",
         title: title.trim(), body: details.trim(), subject: subject.trim() || null,
+        deadline_at: deadline ? new Date(deadline).toISOString() : null,
         currency: "BDT", public_visible: false,
       });
       if (postError) throw postError;
