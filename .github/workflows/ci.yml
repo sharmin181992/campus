@@ -27,6 +27,9 @@ jobs:
       - name: TypeScript check
         run: npm run typecheck
       - name: Production build
+        env:
+          VITE_SUPABASE_URL: https://campus-smoke.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: campus-smoke-placeholder-key
         run: npm run build
       - name: Install Playwright for CI smoke checks
         run: |
