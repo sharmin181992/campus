@@ -324,8 +324,17 @@ REVOKE ALL ON FUNCTION public.campus_connect_block(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_propose_meeting(uuid,text,text,timestamptz,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_respond_meeting(uuid,text) FROM PUBLIC, anon;
 
-REVOKE ALL ON FUNCTION public.campus_connect_set_preferences(boolean,boolean,boolean,text,text) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.campus_connect_pass(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.campus_connect_block(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.campus_connect_propose_meeting(uuid,text,text,timestamptz,text) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.campus_connect_respond_meeting(uuid,text) FROM PUBLIC, anon;
+
+-- Enable realtime delivery for newly inserted match messages when the standard
+-- Supabase Realtime publication is present. Existing publication membership is preserved.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    BEGIN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.campus_connect_messages;
+    EXCEPTION WHEN duplicate_object THEN
+      NULL;
+    END;
+  END IF;
+END;
+$$;
