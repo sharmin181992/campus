@@ -708,7 +708,7 @@ function AuthenticatedApp({
 function SignInPage({
   client,
   intent,
-  error, 
+  error,
   onBack,
   onError,
   onSent,
@@ -721,9 +721,7 @@ function SignInPage({
   onSent: (message: string) => void;
 }) {
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
-  const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
   const [success, setSuccess] = useState("");
 
@@ -746,40 +744,14 @@ function SignInPage({
       setEmail(normalizedEmail);
       setSent(true);
       const confirmationMessage = intent === "signup"
-        ? "Your account email has been sent. Open the link or enter the 6-digit code to continue."
-        : "Your sign-in email has been sent. Open the link or enter the 6-digit code to continue.";
+        ? "Check your inbox for the Supabase confirmation email. Open its secure link to verify your email and continue."
+        : "Check your inbox for the secure sign-in link. Open it to return to GaGa Campus.";
       setSuccess(confirmationMessage);
       onSent(confirmationMessage);
     } catch (authError) {
       onError(messageOf(authError));
     } finally {
       setSending(false);
-    }
-  };
-
-  const verifyCode = async (event: FormEvent) => {
-    event.preventDefault();
-    const token = code.replace(/\s/g, "");
-    if (!/^\d{6}$/.test(token)) {
-      onError("Enter the 6-digit code from your email.");
-      return;
-    }
-    setVerifying(true);
-    onError("");
-    setSuccess("");
-    try {
-      const { error: verifyError } = await client.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token,
-        type: "email",
-      });
-      if (verifyError) throw verifyError;
-      setSuccess("Email verified. Signing you in…");
-      onSent("Email verified. Signing you in…");
-    } catch (verifyError) {
-      onError(messageOf(verifyError));
-    } finally {
-      setVerifying(false);
     }
   };
 
@@ -806,41 +778,34 @@ function SignInPage({
         </section>
         <section className="live-auth-panel">
           <div className="live-auth-panel-inner">
-            <p className="live-eyebrow">GET STARTED</p>
-            <h2>{intent === "signup" ? "Create your GaGa Campus account." : "Welcome back to your campus."}</h2>
-            <p className="live-auth-panel-sub">{intent === "signup" ? "Use your email to create an account. Then add your university details and complete student verification." : "Enter the email linked to your account to receive a secure sign-in link or one-time code."}</p>
+            <p className="live-eyebrow">{intent === "signup" ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</p>
+            <h2>{intent === "signup" ? "Join your campus community." : "Welcome back to your campus."}</h2>
+            <p className="live-auth-panel-sub">{intent === "signup" ? "Enter your email. Supabase will send a secure confirmation link. After confirming, you can complete your student profile and verification." : "Enter the email linked to your account. Supabase will send a secure sign-in link to your inbox."}</p>
             <form className="live-form" onSubmit={(event) => void submit(event)}>
               <label htmlFor="campus-email">Email address</label>
               <input id="campus-email" type="email" autoComplete="email" required maxLength={254} value={email}
-                onChange={(event) => { setEmail(event.target.value); setSent(false); setCode(""); setSuccess(""); }}
+                onChange={(event) => { setEmail(event.target.value); setSent(false); setSuccess(""); }}
                 placeholder="name@example.com" />
               <button className="live-button" disabled={sending || !email.trim()}>
-                {sending ? "Sending secure email…" : sent ? "Resend email" : intent === "signup" ? "Create account with email" : "Continue with email"}
+                {sending ? "Sending secure link…" : sent ? "Resend confirmation email" : intent === "signup" ? "Create account with email" : "Email me a sign-in link"}
               </button>
             </form>
             {sent && (
-              <form className="live-form live-code-form" onSubmit={(event) => void verifyCode(event)}>
-                <label htmlFor="campus-email-code">Enter your 6-digit email code</label>
-                <input id="campus-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
-                  pattern="[0-9]{6}" minLength={6} maxLength={6} required value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="000000" />
-                <button className="live-button" disabled={verifying || code.length !== 6}>
-                  {verifying ? "Verifying…" : "Verify and enter campus"}
-                </button>
-                <small className="live-muted">You can also use the secure sign-in link in the same email.</small>
-              </form>
+              <div className="live-email-next-step" role="status">
+                <span><BadgeCheck size={19} /></span>
+                <div><strong>Check your email</strong><p>{success}</p><small>Didn't receive it? Check spam or use the resend button above.</small></div>
+              </div>
             )}
             {error && <p className="live-error" role="alert">{error}</p>}
-            {success && <p className="live-success" role="status">{success}</p>}
-            <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
+            <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Email confirmation secures your account. Separate student verification is required for private campus spaces.</span></div>
             <p className="live-auth-terms">By continuing, you agree to use GaGa Campus respectfully and follow campus community guidelines.</p>
             <button type="button" className="live-link-button" onClick={onBack}>Back to homepage</button>
           </div>
         </section>
       </div>
     </main>
-  );}
+  );
+}
 
 function SetupProfile({
   client,
