@@ -26,6 +26,12 @@ export default function CampusConnect({ client, user, profile, universityName, o
   const [draft, setDraft] = useState("");
   const [intent, setIntent] = useState<"dating" | "friendship" | "meeting_people" | "open_to_connections">(profile.campus_connect_intent ?? "open_to_connections");
   const [meetingPlans, setMeetingPlans] = useState<MeetingPlan[]>([]);
+  const [showMeetingForm, setShowMeetingForm] = useState(false);
+  const [meetingVenue, setMeetingVenue] = useState("");
+  const [meetingKind, setMeetingKind] = useState<MeetingPlan["venue_type"]>("campus_public");
+  const [meetingWhen, setMeetingWhen] = useState("");
+  const [meetingNote, setMeetingNote] = useState("");
+
 
   const load = useCallback(async () => {
     if (!profile.campus_connect_enabled || !profile.campus_connect_adult_confirmed_at) {
@@ -149,12 +155,25 @@ export default function CampusConnect({ client, user, profile, universityName, o
     if (error) onError(error.message); else onError("Report submitted to campus moderation.");
   };
 
-  const proposeMeeting = async (matchId: string) => {
-    const venue = window.prompt("Suggest a public campus venue or café:"); if (!venue?.trim()) return;
-    const when = window.prompt("Meeting date and time (ISO format, e.g. 2027-01-05T15:00:00+06:00):"); if (!when?.trim()) return;
-    const kind = window.prompt("Venue type: campus_public, cafe, public_place or online", "campus_public") || "campus_public";
-    setBusy(true); const { error } = await client.rpc("campus_connect_propose_meeting", { target_match_id: matchId, venue: venue.trim(), venue_kind: kind, meeting_time: when, message: "" });
-    if (error) onError(error.message); else await openMatch(matchId); setBusy(false);
+  const proposeMeeting = async (event: FormEvent, matchId: string) => {
+    event.preventDefault();
+    const venue = meetingVenue.trim();
+    const meetingDate = new Date(meetingWhen);
+    if (venue.length < 2 || !meetingWhen || Number.isNaN(meetingDate.getTime()) || meetingDate.getTime() <= Date.now()) {
+      onError("Enter a venue and a valid future date and time.");
+      return;
+    }
+    setBusy(true); onError("");
+    const { error } = await client.rpc("campus_connect_propose_meeting", {
+      target_match_id: matchId, venue, venue_kind: meetingKind,
+      meeting_time: meetingDate.toISOString(), message: meetingNote.trim().slice(0, 500),
+    });
+    if (error) onError(error.message);
+    else {
+      setShowMeetingForm(false); setMeetingVenue(""); setMeetingWhen(""); setMeetingNote("");
+      await openMatch(matchId);
+    }
+    setBusy(false);
   };
   const respondMeeting = async (planId: string, decision: "accepted" | "declined" | "cancelled") => {
     setBusy(true); const { error } = await client.rpc("campus_connect_respond_meeting", { target_plan_id: planId, decision });
@@ -202,7 +221,15 @@ export default function CampusConnect({ client, user, profile, universityName, o
         </aside>
         <div className="cc-thread">{selectedMatch ? <>
           <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
-          <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}{plan.status === "pending" && plan.proposed_by === user.id && <button disabled={busy} onClick={() => void respondMeeting(plan.id,"cancelled")}>Cancel proposal</button>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
+          <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}{plan.status === "pending" && plan.proposed_by === user.id && <button disabled={busy} onClick={() => void respondMeeting(plan.id,"cancelled")}>Cancel proposal</button>}</div>)}<button disabled={busy} onClick={() => setShowMeetingForm((open) => !open)}>Suggest a public meeting</button>
+            {showMeetingForm && <form className="cc-meeting-form" onSubmit={(event) => void proposeMeeting(event, selectedMatch.id)}>
+              <label>Venue name<input required minLength={2} maxLength={160} value={meetingVenue} onChange={(event) => setMeetingVenue(event.target.value)} placeholder="e.g. Main campus cafeteria" /></label>
+              <label>Venue type<select value={meetingKind} onChange={(event) => setMeetingKind(event.target.value as MeetingPlan["venue_type"])}><option value="campus_public">Public campus venue</option><option value="cafe">Café</option><option value="public_place">Other public place</option><option value="online">Online</option></select></label>
+              <label>Date and time<input required type="datetime-local" value={meetingWhen} onChange={(event) => setMeetingWhen(event.target.value)} /></label>
+              <label>Note (optional)<textarea maxLength={500} value={meetingNote} onChange={(event) => setMeetingNote(event.target.value)} placeholder="Optional details" /></label>
+              <div><button type="submit" disabled={busy}>Send proposal</button><button type="button" disabled={busy} onClick={() => setShowMeetingForm(false)}>Cancel</button></div>
+            </form>}
+          </div>
           <div className="cc-message-list">{messages.map((message) => <p key={message.id} className={message.sender_id === user.id ? "mine" : ""}>{message.body}<small>{new Date(message.created_at).toLocaleString()}</small></p>)}</div>
           <form className="cc-send" onSubmit={(e) => void send(e)}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a message to your match…" aria-label="Message" /><button disabled={busy || !draft.trim()}>Send</button></form>
         </> : <div className="cc-empty"><MessageCircle size={28}/><h2>Your private conversations</h2><p>Select a mutual match to open its message thread. Only the two matched students can read or send messages.</p></div>}</div>
