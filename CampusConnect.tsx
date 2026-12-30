@@ -193,6 +193,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
       <p>Your profile is not discoverable until you opt in. Only verified students at your university who also opt in can discover you. Likes stay private; messaging starts only after a mutual match.</p>
       <form onSubmit={(e) => void saveConsent(e)} className="cc-consent-form">
         <label>What are you looking for? <select value={intent} onChange={(e) => setIntent(e.target.value as typeof intent)}><option value="dating">Dating</option><option value="friendship">Friendship</option><option value="meeting_people">Meeting new people</option><option value="open_to_connections">Open to connections</option></select></label>
+        <small>Discovery respects compatible intentions. Students with the same intention can discover each other; “Open to connections” is compatible with every intention.</small>
         <label><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)}/> I confirm that I am 18 years of age or older.</label>
         <label><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}/> I understand and consent to my limited student profile being shown to eligible Campus Connect students at my university.</label>
         <button className="cc-primary" disabled={!adult || !consent || busy}>{busy ? "Saving…" : "Enable Campus Connect"}</button>
