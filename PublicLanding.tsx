@@ -46,10 +46,12 @@ export default function PublicLanding({
   client,
   onJoin,
   onLogin,
+  authError,
 }: {
   client: SupabaseClient<Database>;
   onJoin: () => void;
   onLogin: () => void;
+  authError: string;
 }) {
   const [activities, setActivities] = useState<PublicActivity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +84,12 @@ export default function PublicLanding({
 
   return (
     <main className="public-home">
+      {authError && (
+        <div className="public-auth-notice" role="alert">
+          <span>{authError}</span>
+          <button onClick={onJoin}>Request a new email</button>
+        </div>
+      )}
       <header className="public-header">
         <a className="public-brand" href="/" aria-label="GaGa Campus home">
           <img src="/icon.svg" alt="" />
