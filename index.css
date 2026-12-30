@@ -5632,3 +5632,15 @@ select:focus-visible {
   .public-float-bottom { animation:public-float 5.8s ease-in-out infinite reverse; }
   @keyframes public-float { 0%,100% { translate:0 0; } 50% { translate:0 -7px; } }
 }
+
+/* Final headline proportions: preserve the two-line message on wide screens. */
+@media (min-width: 901px) {
+  .public-hero { grid-template-columns:minmax(0,1.18fr) minmax(390px,.82fr); }
+  .public-hero h1 { font-size:clamp(48px,5.15vw,68px); letter-spacing:-3.3px; }
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  .public-hero h1 { max-width:720px; font-size:clamp(52px,7vw,66px); }
+}
+@media (max-width: 650px) {
+  .public-hero h1 { font-size:clamp(39px,10.2vw,47px); letter-spacing:-2.2px; }
+}
