@@ -142,6 +142,7 @@ function AuthenticatedApp({
   const [loading, setLoading] = useState(true);
   const [authReady, setAuthReady] = useState(false);
   const [showSignIn, setShowSignIn] = useState(false);
+  const [authIntent, setAuthIntent] = useState<"signup" | "login">("signup");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -256,6 +257,20 @@ function AuthenticatedApp({
 
   useEffect(() => {
     let active = true;
+    const callbackParams = new URLSearchParams(window.location.search);
+    const callbackError = callbackParams.get("error_code") ?? callbackParams.get("error");
+    if (callbackError) {
+      setError("That email link has already been used or expired. Request a new email and enter the six-digit code.");
+      callbackParams.delete("error");
+      callbackParams.delete("error_code");
+      callbackParams.delete("error_description");
+      const remainingQuery = callbackParams.toString();
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname + (remainingQuery ? "?" + remainingQuery : "") + window.location.hash,
+      );
+    }
     void client.auth
       .getSession()
       .then(({ data, error: sessionError }) => {
@@ -348,12 +363,19 @@ function AuthenticatedApp({
     return showSignIn ? (
       <SignInPage
         client={client}
+        intent={authIntent}
         error={error}
         onError={setError}
         onSent={announce}
+        onBack={() => setShowSignIn(false)}
       />
     ) : (
-      <PublicLanding client={client} onJoin={() => setShowSignIn(true)} />
+      <PublicLanding
+        client={client}
+        authError={error}
+        onJoin={() => { setAuthIntent("signup"); setError(""); setShowSignIn(true); }}
+        onLogin={() => { setAuthIntent("login"); setError(""); setShowSignIn(true); }}
+      />
     );
   }
 
@@ -685,20 +707,23 @@ function AuthenticatedApp({
 
 function SignInPage({
   client,
+  intent,
   error,
+  onBack,
   onError,
   onSent,
 }: {
   client: NonNullable<typeof supabase>;
+  intent: "signup" | "login";
   error: string;
+  onBack: () => void;
   onError: (message: string) => void;
   onSent: (message: string) => void;
 }) {
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
-  const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -706,46 +731,27 @@ function SignInPage({
     if (!normalizedEmail) return;
     setSending(true);
     onError("");
+    setSuccess("");
     try {
       const { error: authError } = await client.auth.signInWithOtp({
         email: normalizedEmail,
         options: {
           emailRedirectTo: window.location.origin,
-          shouldCreateUser: true,
+          shouldCreateUser: intent === "signup",
         },
       });
       if (authError) throw authError;
       setEmail(normalizedEmail);
       setSent(true);
-      onSent("A secure sign-in link and one-time code have been sent. Check your inbox.");
+      const confirmationMessage = intent === "signup"
+        ? "Check your inbox for the Supabase confirmation email. Open its secure link to verify your email and continue."
+        : "Check your inbox for the secure sign-in link. Open it to return to GaGa Campus.";
+      setSuccess(confirmationMessage);
+      onSent(confirmationMessage);
     } catch (authError) {
       onError(messageOf(authError));
     } finally {
       setSending(false);
-    }
-  };
-
-  const verifyCode = async (event: FormEvent) => {
-    event.preventDefault();
-    const token = code.replace(/\s/g, "");
-    if (!/^\d{6}$/.test(token)) {
-      onError("Enter the 6-digit code from your email.");
-      return;
-    }
-    setVerifying(true);
-    onError("");
-    try {
-      const { error: verifyError } = await client.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token,
-        type: "email",
-      });
-      if (verifyError) throw verifyError;
-      onSent("Email verified. Signing you in…");
-    } catch (verifyError) {
-      onError(messageOf(verifyError));
-    } finally {
-      setVerifying(false);
     }
   };
 
@@ -772,39 +778,34 @@ function SignInPage({
         </section>
         <section className="live-auth-panel">
           <div className="live-auth-panel-inner">
-            <p className="live-eyebrow">GET STARTED</p>
-            <h2>Welcome to your campus.</h2>
-            <p className="live-auth-panel-sub">Sign in or create your account with your email. It takes about a minute to get started.</p>
+            <p className="live-eyebrow">{intent === "signup" ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</p>
+            <h2>{intent === "signup" ? "Join your campus community." : "Welcome back to your campus."}</h2>
+            <p className="live-auth-panel-sub">{intent === "signup" ? "Enter your email. Supabase will send a secure confirmation link. After confirming, you can complete your student profile and verification." : "Enter the email linked to your account. Supabase will send a secure sign-in link to your inbox."}</p>
             <form className="live-form" onSubmit={(event) => void submit(event)}>
               <label htmlFor="campus-email">Email address</label>
               <input id="campus-email" type="email" autoComplete="email" required maxLength={254} value={email}
-                onChange={(event) => { setEmail(event.target.value); setSent(false); setCode(""); }}
+                onChange={(event) => { setEmail(event.target.value); setSent(false); setSuccess(""); }}
                 placeholder="name@example.com" />
               <button className="live-button" disabled={sending || !email.trim()}>
-                {sending ? "Sending secure code…" : sent ? "Resend verification email" : "Continue with email"}
+                {sending ? "Sending secure link…" : sent ? "Resend confirmation email" : intent === "signup" ? "Create account with email" : "Email me a sign-in link"}
               </button>
             </form>
             {sent && (
-              <form className="live-form live-code-form" onSubmit={(event) => void verifyCode(event)}>
-                <label htmlFor="campus-email-code">Enter your 6-digit email code</label>
-                <input id="campus-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
-                  pattern="[0-9]{6}" minLength={6} maxLength={6} required value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="000000" />
-                <button className="live-button" disabled={verifying || code.length !== 6}>
-                  {verifying ? "Verifying…" : "Verify and enter campus"}
-                </button>
-                <small className="live-muted">You can also use the secure sign-in link in the same email.</small>
-              </form>
+              <div className="live-email-next-step" role="status">
+                <span><BadgeCheck size={19} /></span>
+                <div><strong>Check your email</strong><p>{success}</p><small>Didn't receive it? Check spam or use the resend button above.</small></div>
+              </div>
             )}
             {error && <p className="live-error" role="alert">{error}</p>}
-            <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
+            <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Email confirmation secures your account. Separate student verification is required for private campus spaces.</span></div>
             <p className="live-auth-terms">By continuing, you agree to use GaGa Campus respectfully and follow campus community guidelines.</p>
+            <button type="button" className="live-link-button" onClick={onBack}>Back to homepage</button>
           </div>
         </section>
       </div>
     </main>
-  );}
+  );
+}
 
 function SetupProfile({
   client,
@@ -859,8 +860,14 @@ function SetupProfile({
       return;
     }
 
+    if (!name.trim() || !department.trim() || !Number.isInteger(Number(year)) || Number(year) < 1) {
+      onError("Enter your name, department, and a valid study year.");
+      return;
+    }
+
     setSaving(true);
     onError("");
+    let uploadedDocumentPath: string | null = null;
     try {
       const { error: profileError } = await client
         .from("profiles")
@@ -875,11 +882,12 @@ function SetupProfile({
 
       let documentPath: string | null = null;
       if (method === "student_id" && file) {
-        documentPath = `${user.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+        documentPath = user.id + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^\w.-]/g, "_");
         const { error: uploadError } = await client.storage
           .from("student-verification")
           .upload(documentPath, file, { contentType: file.type, upsert: false });
         if (uploadError) throw uploadError;
+        uploadedDocumentPath = documentPath;
       }
 
       const { error: requestError } = await client.from("verification_requests").insert({
@@ -890,9 +898,19 @@ function SetupProfile({
         document_path: documentPath,
       });
       if (requestError) throw requestError;
+      uploadedDocumentPath = null;
       onSubmitted();
     } catch (submitError) {
-      onError(messageOf(submitError));
+      let errorMessage = messageOf(submitError);
+      if (uploadedDocumentPath) {
+        const { error: cleanupError } = await client.storage
+          .from("student-verification")
+          .remove([uploadedDocumentPath]);
+        if (cleanupError) {
+          errorMessage += " The uploaded ID file could not be removed automatically; please retry or contact campus support.";
+        }
+      }
+      onError(errorMessage);
     } finally {
       setSaving(false);
     }
