@@ -7,7 +7,7 @@ import type { supabase } from "./supabase";
 type Client = NonNullable<typeof supabase>;
 type Candidate = { student_id: string; display_name: string; department: string | null; study_year: number | null; bio: string | null };
 type Match = { id: string; user_one_id: string; user_two_id: string; university_id: string; status: "active" | "unmatched"; matched_at: string };
-type Message = { id: string; match_id: string; sender_id: string; body: string; created_at: string };
+type Message = { id: string; match_id: string; sender_id: string; body: string; created_at: string };\ntype MeetingPlan = { id: string; match_id: string; proposed_by: string; venue_name: string; venue_type: "campus_public" | "cafe" | "public_place" | "online"; proposed_at: string; note: string; status: "pending" | "accepted" | "declined" | "cancelled" };
 
 export default function CampusConnect({ client, user, profile, universityName, onProfileChanged, onError }: {
   client: Client; user: User; profile: ProfileRow; universityName: string;
@@ -22,10 +22,10 @@ export default function CampusConnect({ client, user, profile, universityName, o
   const [people, setPeople] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState("");\n  const [intent, setIntent] = useState<"dating" | "friendship" | "meeting_people" | "open_to_connections">(profile.campus_connect_intent ?? "open_to_connections");\n  const [meetingPlans, setMeetingPlans] = useState<MeetingPlan[]>([]);
 
   const load = useCallback(async () => {
-    if (!profile.campus_connect_enabled || !profile.campus_connect_adult_confirmed_at) {
+    if (!profile.campus_connect_enabled || profile.campus_connect_paused || !profile.campus_connect_adult_confirmed_at) {
       setCandidates([]); setMatches([]); return;
     }
     setBusy(true); onError("");
@@ -76,7 +76,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
   };
 
   const decide = async (candidate: Candidate, like: boolean) => {
-    if (!like) { setCandidates((items) => items.filter((p) => p.student_id !== candidate.student_id)); return; }
+    if (!like) {\n      setBusy(true); onError("");\n      const { error } = await client.rpc("campus_connect_pass", { target_user_id: candidate.student_id });\n      if (error) onError(error.message); else setCandidates((items) => items.filter((p) => p.student_id !== candidate.student_id));\n      setBusy(false); return;\n    }
     setBusy(true); onError("");
     const { data, error } = await client.rpc("campus_connect_like", { target_user_id: candidate.student_id });
     if (error) onError(error.message);
@@ -91,7 +91,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
   const openMatch = async (matchId: string) => {
     setSelected(matchId); setTab("matches");
     const { data, error } = await client.from("campus_connect_messages").select("id,match_id,sender_id,body,created_at").eq("match_id", matchId).order("created_at", { ascending: true }).limit(200);
-    if (error) onError(error.message); else setMessages((data ?? []) as Message[]);
+    if (error) onError(error.message); else setMessages((data ?? []) as Message[]);\n    const { data: plans, error: plansError } = await client.from("campus_connect_meeting_plans").select("id,match_id,proposed_by,venue_name,venue_type,proposed_at,note,status").eq("match_id", matchId).order("created_at", { ascending: false });\n    if (plansError) onError(plansError.message); else setMeetingPlans((plans ?? []) as MeetingPlan[]);
   };
 
   const send = async (event: FormEvent) => {
@@ -135,7 +135,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
     if (error) onError(error.message); else onError("Report submitted to campus moderation.");
   };
 
-  const selectedMatch = matches.find((m) => m.id === selected);
+  const proposeMeeting = async (matchId: string) => {\n    const venue = window.prompt("Suggest a public campus venue or café:"); if (!venue?.trim()) return;\n    const when = window.prompt("Meeting date and time (ISO format, e.g. 2027-01-05T15:00:00+06:00):"); if (!when?.trim()) return;\n    const kind = window.prompt("Venue type: campus_public, cafe, public_place or online", "campus_public") || "campus_public";\n    setBusy(true); const { error } = await client.rpc("campus_connect_propose_meeting", { target_match_id: matchId, venue: venue.trim(), venue_kind: kind, meeting_time: when, message: "" });\n    if (error) onError(error.message); else await openMatch(matchId); setBusy(false);\n  };\n  const respondMeeting = async (planId: string, decision: "accepted" | "declined") => {\n    setBusy(true); const { error } = await client.rpc("campus_connect_respond_meeting", { target_plan_id: planId, decision });\n    if (error) onError(error.message); else if (selected) await openMatch(selected); setBusy(false);\n  };\n\n  const selectedMatch = matches.find((m) => m.id === selected);
   const selectedOther = selectedMatch ? (selectedMatch.user_one_id === user.id ? selectedMatch.user_two_id : selectedMatch.user_one_id) : "";
 
   return <section className="cc-page">
@@ -146,7 +146,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
     {!profile.campus_connect_enabled || !profile.campus_connect_adult_confirmed_at ? <div className="cc-consent-card">
       <div className="cc-icon"><Users size={24}/></div><h2>Choose whether to join Campus Connect</h2>
       <p>Your profile is not discoverable until you opt in. Only verified students at your university who also opt in can discover you. Likes stay private; messaging starts only after a mutual match.</p>
-      <form onSubmit={(e) => void saveConsent(e)} className="cc-consent-form">
+      <form onSubmit={(e) => void saveConsent(e)} className="cc-consent-form">\n        <label>What are you looking for? <select value={intent} onChange={(e) => setIntent(e.target.value as typeof intent)}><option value="dating">Dating</option><option value="friendship">Friendship</option><option value="meeting_people">Meeting new people</option><option value="open_to_connections">Open to connections</option></select></label>
         <label><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)}/> I confirm that I am 18 years of age or older.</label>
         <label><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}/> I understand and consent to my limited student profile being shown to eligible Campus Connect students at my university.</label>
         <button className="cc-primary" disabled={!adult || !consent || busy}>{busy ? "Saving…" : "Enable Campus Connect"}</button>
@@ -175,11 +175,11 @@ export default function CampusConnect({ client, user, profile, universityName, o
         </aside>
         <div className="cc-thread">{selectedMatch ? <>
           <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther, selectedMatch.id)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
-          <div className="cc-message-list">{messages.map((message) => <p key={message.id} className={message.sender_id === user.id ? "mine" : ""}>{message.body}<small>{new Date(message.created_at).toLocaleString()}</small></p>)}</div>
+          <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>\n          <div className="cc-message-list">{messages.map((message) => <p key={message.id} className={message.sender_id === user.id ? "mine" : ""}>{message.body}<small>{new Date(message.created_at).toLocaleString()}</small></p>)}</div>
           <form className="cc-send" onSubmit={(e) => void send(e)}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a message to your match…" aria-label="Message" /><button disabled={busy || !draft.trim()}>Send</button></form>
         </> : <div className="cc-empty"><MessageCircle size={28}/><h2>Your private conversations</h2><p>Select a mutual match to open its message thread. Only the two matched students can read or send messages.</p></div>}</div>
       </div>}
-      {tab === "safety" && <div className="cc-safety-card"><div><ShieldCheck size={23}/><h2>Control your visibility</h2><p>Pause discovery to temporarily hide your profile. Existing matches and conversations remain available. Disable Campus Connect to leave and clear your adult self-confirmation.</p></div><div className="cc-safety-actions"><button className="cc-secondary" disabled={busy} onClick={() => void setVisibility(false)}><Pause size={16}/> Pause discovery</button><button className="cc-danger" disabled={busy} onClick={() => void setVisibility(false, true)}><Ban size={16}/> Disable Campus Connect</button><button className="cc-secondary" disabled={busy} onClick={() => void load()}><Play size={16}/> Refresh</button></div></div>}
+      {tab === "safety" && <div className="cc-safety-card"><div><ShieldCheck size={23}/><h2>Control your visibility</h2><p>Pause discovery to temporarily hide your profile. Existing matches and conversations remain available. Disable Campus Connect to leave and clear your adult self-confirmation.</p></div><div className="cc-safety-actions"><button className="cc-secondary" disabled={busy} onClick={() => void setVisibility(false)}><Pause size={16}/> Pause discovery</button>\n      <button className="cc-secondary" disabled={busy} onClick={() => void setVisibility(true)}><Play size={16}/> Resume discovery</button><button className="cc-danger" disabled={busy} onClick={() => void setVisibility(false, true)}><Ban size={16}/> Disable Campus Connect</button><button className="cc-secondary" disabled={busy} onClick={() => void load()}><Play size={16}/> Refresh</button></div></div>}
     </>}
   </section>;
 }
