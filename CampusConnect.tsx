@@ -156,7 +156,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
     setBusy(true); const { error } = await client.rpc("campus_connect_propose_meeting", { target_match_id: matchId, venue: venue.trim(), venue_kind: kind, meeting_time: when, message: "" });
     if (error) onError(error.message); else await openMatch(matchId); setBusy(false);
   };
-  const respondMeeting = async (planId: string, decision: "accepted" | "declined") => {
+  const respondMeeting = async (planId: string, decision: "accepted" | "declined" | "cancelled") => {
     setBusy(true); const { error } = await client.rpc("campus_connect_respond_meeting", { target_plan_id: planId, decision });
     if (error) onError(error.message); else if (selected) await openMatch(selected); setBusy(false);
   };
