@@ -33,6 +33,8 @@ export type ProfileRow = {
   bio: string;
   avatar_path: string | null;
   is_discoverable: boolean;
+  campus_connect_enabled: boolean;
+  campus_connect_adult_confirmed_at: string | null;
   verification_status: "pending" | "verified" | "rejected";
   verified_at: string | null;
   created_at: string;
@@ -53,6 +55,7 @@ export type CampusPostRow = {
   deadline_at: string | null;
   location: string | null;
   status: "open" | "sold" | "solved" | "closed";
+  public_visible: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -77,6 +80,8 @@ type PublicTables = {
           | "bio"
           | "avatar_path"
           | "is_discoverable"
+          | "campus_connect_enabled"
+          | "campus_connect_adult_confirmed_at"
         >
       >
   >;
@@ -96,6 +101,7 @@ type PublicTables = {
           | "deadline_at"
           | "location"
           | "status"
+          | "public_visible"
         >
       >
   >;
@@ -296,6 +302,29 @@ type PublicTables = {
       review?: string;
     }
   >;
+  campus_connect_likes: Table<
+    { from_user_id: string; to_user_id: string; created_at: string },
+    { from_user_id: string; to_user_id: string },
+    never
+  >;
+  campus_connect_matches: Table<
+    {
+      id: string;
+      user_one_id: string;
+      user_two_id: string;
+      university_id: string;
+      status: "active" | "unmatched";
+      matched_at: string;
+      ended_at: string | null;
+    },
+    never,
+    never
+  >;
+  campus_connect_messages: Table<
+    { id: string; match_id: string; sender_id: string; body: string; created_at: string },
+    never,
+    never
+  >;
   notifications: Table<
     {
       id: string;
@@ -321,8 +350,47 @@ type PublicTables = {
 export type Database = {
   public: {
     Tables: PublicTables;
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Views: {
+      public_campus_activity: {
+        Row: {
+          id: string;
+          kind: "study_partner" | "tutoring" | "marketplace" | "need";
+          title: string;
+          body: string;
+          subject: string | null;
+          created_at: string;
+          university_name: string;
+          university_short_name: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+    };
+    Functions: {
+      campus_connect_discover: {
+        Args: { result_limit?: number };
+        Returns: {
+          student_id: string;
+          display_name: string;
+          department: string | null;
+          study_year: number | null;
+          bio: string;
+        }[];
+      };
+      campus_connect_like: {
+        Args: { target_user_id: string };
+        Returns: { is_match: boolean; created_match_id: string | null }[];
+      };
+      campus_connect_unmatch: {
+        Args: { target_match_id: string };
+        Returns: boolean;
+      };
+      campus_connect_send_message: {
+        Args: { target_match_id: string; message_body: string };
+        Returns: string;
+      };
+    };
     Enums: {
       campus_staff_role: "ambassador" | "moderator" | "admin";
       campus_post_kind: "study_partner" | "tutoring" | "marketplace" | "need";
