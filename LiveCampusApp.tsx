@@ -142,6 +142,7 @@ function AuthenticatedApp({
   const [loading, setLoading] = useState(true);
   const [authReady, setAuthReady] = useState(false);
   const [showSignIn, setShowSignIn] = useState(false);
+  const [authIntent, setAuthIntent] = useState<"signup" | "login">("signup");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -348,12 +349,18 @@ function AuthenticatedApp({
     return showSignIn ? (
       <SignInPage
         client={client}
+        intent={authIntent}
         error={error}
         onError={setError}
         onSent={announce}
+        onBack={() => setShowSignIn(false)}
       />
     ) : (
-      <PublicLanding client={client} onJoin={() => setShowSignIn(true)} />
+      <PublicLanding
+        client={client}
+        onJoin={() => { setAuthIntent("signup"); setError(""); setShowSignIn(true); }}
+        onLogin={() => { setAuthIntent("login"); setError(""); setShowSignIn(true); }}
+      />
     );
   }
 
@@ -685,12 +692,16 @@ function AuthenticatedApp({
 
 function SignInPage({
   client,
-  error,
+  intent,
+  error, 
+  onBack,
   onError,
   onSent,
 }: {
   client: NonNullable<typeof supabase>;
+  intent: "signup" | "login";
   error: string;
+  onBack: () => void;
   onError: (message: string) => void;
   onSent: (message: string) => void;
 }) {
@@ -711,13 +722,15 @@ function SignInPage({
         email: normalizedEmail,
         options: {
           emailRedirectTo: window.location.origin,
-          shouldCreateUser: true,
+          shouldCreateUser: intent === "signup",
         },
       });
       if (authError) throw authError;
       setEmail(normalizedEmail);
       setSent(true);
-      onSent("A secure sign-in link and one-time code have been sent. Check your inbox.");
+      onSent(intent === "signup"
+        ? "Your account verification email has been sent. Open the link or enter the 6-digit code to continue."
+        : "Your sign-in email has been sent. Open the link or enter the 6-digit code to continue.");
     } catch (authError) {
       onError(messageOf(authError));
     } finally {
@@ -773,15 +786,15 @@ function SignInPage({
         <section className="live-auth-panel">
           <div className="live-auth-panel-inner">
             <p className="live-eyebrow">GET STARTED</p>
-            <h2>Welcome to your campus.</h2>
-            <p className="live-auth-panel-sub">Sign in or create your account with your email. It takes about a minute to get started.</p>
+            <h2>{intent === "signup" ? "Create your GaGa Campus account." : "Welcome back to your campus."}</h2>
+            <p className="live-auth-panel-sub">{intent === "signup" ? "Use your email to create an account. Then add your university details and complete student verification." : "Enter the email linked to your account to receive a secure sign-in link or one-time code."}</p>
             <form className="live-form" onSubmit={(event) => void submit(event)}>
               <label htmlFor="campus-email">Email address</label>
               <input id="campus-email" type="email" autoComplete="email" required maxLength={254} value={email}
                 onChange={(event) => { setEmail(event.target.value); setSent(false); setCode(""); }}
                 placeholder="name@example.com" />
               <button className="live-button" disabled={sending || !email.trim()}>
-                {sending ? "Sending secure code…" : sent ? "Resend verification email" : "Continue with email"}
+                {sending ? "Sending secure email…" : sent ? "Resend email" : intent === "signup" ? "Create account with email" : "Continue with email"}
               </button>
             </form>
             {sent && (
@@ -800,6 +813,7 @@ function SignInPage({
             {error && <p className="live-error" role="alert">{error}</p>}
             <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
             <p className="live-auth-terms">By continuing, you agree to use GaGa Campus respectfully and follow campus community guidelines.</p>
+            <button type="button" className="live-link-button" onClick={onBack}>Back to homepage</button>
           </div>
         </section>
       </div>
