@@ -123,17 +123,17 @@ export default function PublicLanding({
 
       <section className="public-connect-section" id="campus-connect">
         <div className="public-connect-copy">
-          <p className="public-eyebrow">THE FIRST FEATURE TO EXPLORE</p>
-          <h2>Campus Connect.<br /><em>Connection by mutual choice.</em></h2>
-          <p>Meet discoverable, verified students from your own university. Your interest stays private. Neither person is told about a like unless the other person likes back.</p>
+          <p className="public-eyebrow">CAMPUS CONNECT · IN PREPARATION</p>
+          <h2>Campus Connect.<br /><em>Launching after safety checks.</em></h2>
+          <p>Campus Connect discovery is currently paused while independent adult-eligibility verification and launch safety checks are completed. Account creation and the rest of GaGa Campus remain available.</p>
           <button className="public-primary-cta" onClick={onJoin}>Create an account to continue <ArrowRight size={16} /></button>
           <small>Campus Connect is opt-in and intended for adults (18+). It is not a public dating feed.</small>
         </div>
         <div className="public-connect-steps">
-          <article><span>01</span><div><strong>Choose to be discoverable</strong><p>Only verified students who opt in and confirm they are 18 or older can participate.</p></div></article>
-          <article><span>02</span><div><strong>Like privately</strong><p>Likes are not shown publicly and are not disclosed to the other student.</p></div></article>
-          <article><span>03</span><div><strong>Match only when mutual</strong><p>A private match appears only after both students like each other.</p></div></article>
-          <article><span>04</span><div><strong>Message with control</strong><p>Messaging is available only inside an active mutual match. Either person can unmatch, block or report.</p></div></article>
+          <article><span>01</span><div><strong>Choose to be discoverable</strong><p>When it opens, participation will be opt-in and limited to eligible, verified students.</p></div></article>
+          <article><span>02</span><div><strong>Like privately</strong><p>Interest will remain private unless both students choose to connect.</p></div></article>
+          <article><span>03</span><div><strong>Match only when mutual</strong><p>A match will be created only after mutual interest.</p></div></article>
+          <article><span>04</span><div><strong>Message with control</strong><p>Messaging will be limited to active matches, with unmatch, block and report controls.</p></div></article>
         </div>
       </section>
 
