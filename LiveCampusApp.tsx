@@ -710,6 +710,7 @@ function SignInPage({
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -717,6 +718,7 @@ function SignInPage({
     if (!normalizedEmail) return;
     setSending(true);
     onError("");
+    setSuccess("");
     try {
       const { error: authError } = await client.auth.signInWithOtp({
         email: normalizedEmail,
@@ -728,9 +730,11 @@ function SignInPage({
       if (authError) throw authError;
       setEmail(normalizedEmail);
       setSent(true);
-      onSent(intent === "signup"
-        ? "Your account verification email has been sent. Open the link or enter the 6-digit code to continue."
-        : "Your sign-in email has been sent. Open the link or enter the 6-digit code to continue.");
+      const confirmationMessage = intent === "signup"
+        ? "Your account email has been sent. Open the link or enter the 6-digit code to continue."
+        : "Your sign-in email has been sent. Open the link or enter the 6-digit code to continue.";
+      setSuccess(confirmationMessage);
+      onSent(confirmationMessage);
     } catch (authError) {
       onError(messageOf(authError));
     } finally {
@@ -747,6 +751,7 @@ function SignInPage({
     }
     setVerifying(true);
     onError("");
+    setSuccess("");
     try {
       const { error: verifyError } = await client.auth.verifyOtp({
         email: email.trim().toLowerCase(),
@@ -754,6 +759,7 @@ function SignInPage({
         type: "email",
       });
       if (verifyError) throw verifyError;
+      setSuccess("Email verified. Signing you in…");
       onSent("Email verified. Signing you in…");
     } catch (verifyError) {
       onError(messageOf(verifyError));
@@ -811,6 +817,7 @@ function SignInPage({
               </form>
             )}
             {error && <p className="live-error" role="alert">{error}</p>}
+            {success && <p className="live-success" role="status">{success}</p>}
             <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
             <p className="live-auth-terms">By continuing, you agree to use GaGa Campus respectfully and follow campus community guidelines.</p>
             <button type="button" className="live-link-button" onClick={onBack}>Back to homepage</button>
