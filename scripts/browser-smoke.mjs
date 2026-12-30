@@ -74,7 +74,7 @@ try {
     if (firstFocus.tag === "body" || firstFocus.outline === "none" || Number.parseFloat(firstFocus.width) < 2) {
       throw new Error(`${viewport.name}: first keyboard-focused control has no visible focus indicator (${JSON.stringify(firstFocus)}).`);
     }
-    await page.locator("header").getByRole("button", { name: "Create free account", exact: true }).click();
+    await page.locator("header").getByRole("button", { name: "Create account", exact: true }).click();
     if (!(await page.getByRole("heading", { name: "Join your campus community." }).count())) {
       throw new Error(`${viewport.name}: homepage create-account action did not open signup.`);
     }
@@ -85,6 +85,7 @@ try {
     const signupRequest = (await signupResponse).request().postDataJSON();
     if (signupRequest.create_user !== true) throw new Error(`${viewport.name}: signup request did not enable account creation.`);
     if (!(await page.locator(".live-email-next-step").count())) throw new Error(`${viewport.name}: signup did not show native Supabase email-link instructions.`);
+    await page.screenshot({ path: `artifacts/signup-sent-${viewport.name}.png`, fullPage: true });
     if (await page.locator("#campus-email-code").count()) throw new Error(`${viewport.name}: UI incorrectly requests an OTP code not supplied by the default email template.`);
 
     await page.getByRole("button", { name: "Back to homepage" }).click();
