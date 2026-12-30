@@ -35,6 +35,9 @@ export type ProfileRow = {
   is_discoverable: boolean;
   campus_connect_enabled: boolean;
   campus_connect_adult_confirmed_at: string | null;
+  campus_connect_paused: boolean;
+  campus_connect_consent_version: string | null;
+  campus_connect_intent: "dating" | "friendship" | "meeting_people" | "open_to_connections";
   verification_status: "pending" | "verified" | "rejected";
   verified_at: string | null;
   created_at: string;
@@ -82,6 +85,9 @@ type PublicTables = {
           | "is_discoverable"
           | "campus_connect_enabled"
           | "campus_connect_adult_confirmed_at"
+          | "campus_connect_paused"
+          | "campus_connect_consent_version"
+          | "campus_connect_intent"
         >
       >
   >;
@@ -325,6 +331,16 @@ type PublicTables = {
     never,
     never
   >;
+  campus_connect_passes: Table<
+    { from_user_id: string; to_user_id: string; created_at: string },
+    never,
+    never
+  >;
+  campus_connect_meeting_plans: Table<
+    { id: string; match_id: string; proposed_by: string; venue_name: string; venue_type: "campus_public" | "cafe" | "public_place" | "online"; proposed_at: string; note: string; status: "pending" | "accepted" | "declined" | "cancelled"; responded_by: string | null; responded_at: string | null; created_at: string; updated_at: string },
+    never,
+    never
+  >;
   notifications: Table<
     {
       id: string;
@@ -368,6 +384,10 @@ export type Database = {
       };
     };
     Functions: {
+      campus_connect_get_launch_status: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       campus_connect_discover: {
         Args: { result_limit?: number };
         Returns: {
@@ -390,6 +410,24 @@ export type Database = {
         Args: { target_match_id: string; message_body: string };
         Returns: string;
       };
+      campus_connect_set_preferences: {
+        Args: { enabled: boolean; paused: boolean; adult_confirmed: boolean; consent_version: string; intent: string };
+        Returns: undefined;
+      };
+      campus_connect_get_preferences: {
+        Args: Record<string, never>;
+        Returns: {
+          campus_connect_enabled: boolean;
+          campus_connect_paused: boolean;
+          campus_connect_adult_confirmed_at: string | null;
+          campus_connect_consent_version: string | null;
+          campus_connect_intent: "dating" | "friendship" | "meeting_people" | "open_to_connections";
+        }[];
+      };
+      campus_connect_pass: { Args: { target_user_id: string }; Returns: undefined };
+      campus_connect_block: { Args: { target_user_id: string }; Returns: undefined };
+      campus_connect_propose_meeting: { Args: { target_match_id: string; venue: string; venue_kind: string; meeting_time: string; message?: string }; Returns: string };
+      campus_connect_respond_meeting: { Args: { target_plan_id: string; decision: string }; Returns: boolean };
     };
     Enums: {
       campus_staff_role: "ambassador" | "moderator" | "admin";

@@ -28,8 +28,10 @@ import type {
 } from "./database.types";
 import { supabase, supabaseConfigurationError } from "./supabase";
 import PublicLanding from "./PublicLanding";
+import CampusConnect from "./CampusConnect";
+import AcademicCollaboration from "./AcademicCollaboration";
 
-type View = "feed" | "saved" | "messages" | "tutoring" | "profile" | "moderation";
+type View = "feed" | "saved" | "campus-connect" | "academic" | "messages" | "tutoring" | "profile" | "moderation";
 type PostKind = CampusPostRow["kind"];
 type PostStatus = CampusPostRow["status"];
 type StaffRole = "ambassador" | "moderator" | "admin";
@@ -111,7 +113,7 @@ function SetupRequired({ message }: { message: string }) {
   return (
     <main className="live-auth-page">
       <section className="live-auth-card">
-        <h1>Amar Campus</h1>
+        <h1>GaGa Campus</h1>
         <h2>Backend configuration required</h2>
         <p>{message}</p>
         <p>Set the VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY build variables, then rebuild.</p>
@@ -148,17 +150,25 @@ function AuthenticatedApp({
     setLoading(true);
     setError("");
     try {
-      const [profileResult, universityResult] = await Promise.all([
-        client.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      const [profileResult, preferencesResult, universityResult] = await Promise.all([
+        client.from("profiles")
+          .select("id,university_id,display_name,department,study_year,bio,avatar_path,is_discoverable,verification_status,verified_at,created_at,updated_at")
+          .eq("id", user.id).maybeSingle(),
+        client.rpc("campus_connect_get_preferences"),
         client.from("universities").select("*").eq("active", true).order("name"),
       ]);
       if (profileResult.error) throw profileResult.error;
+      if (preferencesResult.error) throw preferencesResult.error;
       if (universityResult.error) throw universityResult.error;
       if (!profileResult.data) {
         throw new Error("Your student profile could not be found. Contact campus support.");
       }
+      const connectPreferences = preferencesResult.data?.[0];
+      if (!connectPreferences) {
+        throw new Error("Campus Connect privacy settings could not be loaded. Contact campus support.");
+      }
 
-      const nextProfile = profileResult.data;
+      const nextProfile: ProfileRow = { ...profileResult.data, ...connectPreferences };
       setProfile(nextProfile);
       setUniversities(universityResult.data);
 
@@ -331,7 +341,7 @@ function AuthenticatedApp({
   };
 
   if (!authReady) {
-    return <main className="live-loading" role="status">Loading Amar Campus…</main>;
+    return <main className="live-loading" role="status">Loading GaGa Campus…</main>;
   }
 
   if (!user) {
@@ -384,7 +394,7 @@ function AuthenticatedApp({
     return (
       <main className="live-auth-page">
         <section className="live-auth-card">
-          <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
+          <img className="live-auth-logo" src="/icon.svg" alt="GaGa Campus" />
           <h1>Verification in progress</h1>
           <p>
             Your campus team is reviewing your student verification. You’ll get
@@ -412,7 +422,7 @@ function AuthenticatedApp({
       <header className="live-header">
         <button className="live-brand" onClick={() => setView("feed")}>
           <img className="live-brand-logo" src="/icon.svg" alt="" />
-          <span>Amar Campus</span>
+          <span>GaGa Campus</span>
         </button>
         <div className="live-campus-name">
           <BadgeCheck size={16} /> {university?.short_name ?? university?.name}
@@ -478,6 +488,12 @@ function AuthenticatedApp({
           <button className={view === "saved" ? "live-nav-active" : ""} onClick={() => setView("saved")}>
             <Bookmark size={17} /> Saved posts
           </button>
+          <button className={view === "campus-connect" ? "live-nav-active" : ""} onClick={() => setView("campus-connect")}>
+            <Users size={17} /> Campus Connect
+          </button>
+          <button className={view === "academic" ? "live-nav-active" : ""} onClick={() => setView("academic")}>
+            <BookOpen size={17} /> Study groups
+          </button>
           <button className={view === "messages" ? "live-nav-active" : ""} onClick={() => setView("messages")}>
             <MessageCircle size={17} /> Messages
           </button>
@@ -500,7 +516,11 @@ function AuthenticatedApp({
 
         <main className="live-content">
           {error && <div className="live-alert" role="alert">{error}</div>}
-          {view === "feed" || view === "saved" ? (
+          {view === "academic" ? (
+            <AcademicCollaboration client={client} user={user} profile={profile} onError={setError} onNotice={announce} />
+          ) : view === "campus-connect" ? (
+            <CampusConnect client={client} user={user} profile={profile} universityName={university?.name ?? "your university"} onProfileChanged={refresh} onError={setError} />
+          ) : view === "feed" || view === "saved" ? (
             <FeedView
               view={view}
               viewerId={user.id}
@@ -733,9 +753,9 @@ function SignInPage({
     <main className="live-auth-page">
       <div className="live-auth-shell">
         <section className="live-auth-story">
-          <a className="live-auth-brand" href="/" aria-label="Amar Campus home">
+          <a className="live-auth-brand" href="/" aria-label="GaGa Campus home">
             <img className="live-auth-logo" src="/icon.svg" alt="" />
-            <span>Amar Campus</span>
+            <span>GaGa Campus</span>
           </a>
           <div className="live-auth-copy">
             <p className="live-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
@@ -779,7 +799,7 @@ function SignInPage({
             )}
             {error && <p className="live-error" role="alert">{error}</p>}
             <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
-            <p className="live-auth-terms">By continuing, you agree to use Amar Campus respectfully and follow campus community guidelines.</p>
+            <p className="live-auth-terms">By continuing, you agree to use GaGa Campus respectfully and follow campus community guidelines.</p>
           </div>
         </section>
       </div>
@@ -881,7 +901,7 @@ function SetupProfile({
   return (
     <main className="live-auth-page">
       <section className="live-auth-card live-setup-card">
-        <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
+        <img className="live-auth-logo" src="/icon.svg" alt="GaGa Campus" />
         <p className="live-eyebrow">STUDENT SETUP</p>
         <h1>Join your campus</h1>
         <p>Choose your university, add your study details, and complete a private student check. Your ID is visible only to authorized campus reviewers.</p>
