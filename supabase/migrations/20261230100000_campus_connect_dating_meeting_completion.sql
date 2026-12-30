@@ -110,6 +110,9 @@ BEGIN
   IF actor IS NULL OR target_user_id IS NULL OR actor = target_user_id THEN
     RAISE EXCEPTION 'Invalid request';
   END IF;
+  -- Use the same pair lock as campus_connect_like so pass and like cannot race.
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    LEAST(actor,target_user_id)::text || ':' || GREATEST(actor,target_user_id)::text, 0));
   SELECT * INTO a FROM public.profiles WHERE id = actor;
   SELECT * INTO b FROM public.profiles WHERE id = target_user_id;
   IF a.id IS NULL OR b.id IS NULL
@@ -148,6 +151,9 @@ BEGIN
   IF actor IS NULL OR target_user_id IS NULL OR actor = target_user_id THEN
     RAISE EXCEPTION 'Invalid block request';
   END IF;
+  -- Serialize block with like/pass decisions for this student pair.
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    LEAST(actor,target_user_id)::text || ':' || GREATEST(actor,target_user_id)::text, 0));
   IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=target_user_id) THEN
     RAISE EXCEPTION 'Student not found';
   END IF;
@@ -299,6 +305,9 @@ high_id uuid;
 result_id uuid;
 BEGIN
   IF actor IS NULL OR target_user_id IS NULL OR target_user_id=actor THEN RAISE EXCEPTION 'Invalid student'; END IF;
+  -- Serialize pair-level like/pass decisions to prevent a concurrent mutual-like race.
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    LEAST(actor,target_user_id)::text || ':' || GREATEST(actor,target_user_id)::text, 0));
   SELECT * INTO a FROM public.profiles WHERE id=actor;
   SELECT * INTO b FROM public.profiles WHERE id=target_user_id;
   IF a.id IS NULL OR b.id IS NULL
