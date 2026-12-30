@@ -28,18 +28,18 @@ export default function CampusConnect({ client, user, profile, universityName, o
   const [meetingPlans, setMeetingPlans] = useState<MeetingPlan[]>([]);
 
   const load = useCallback(async () => {
-    if (!profile.campus_connect_enabled || profile.campus_connect_paused || !profile.campus_connect_adult_confirmed_at) {
+    if (!profile.campus_connect_enabled || !profile.campus_connect_adult_confirmed_at) {
       setCandidates([]); setMatches([]); return;
     }
     setBusy(true); onError("");
     try {
-      const [{ data: discovery, error: discoveryError }, { data: matchRows, error: matchError }] = await Promise.all([
-        client.rpc("campus_connect_discover", { result_limit: 24 }),
-        client.from("campus_connect_matches").select("id,user_one_id,user_two_id,university_id,status,matched_at").eq("status", "active").or(`user_one_id.eq.${user.id},user_two_id.eq.${user.id}`).order("matched_at", { ascending: false }),
-      ]);
-      if (discoveryError) throw discoveryError;
+      const discoveryResult = profile.campus_connect_paused
+        ? { data: [], error: null }
+        : await client.rpc("campus_connect_discover", { result_limit: 24 });
+      const { data: matchRows, error: matchError } = await client.from("campus_connect_matches").select("id,user_one_id,user_two_id,university_id,status,matched_at").eq("status", "active").or(`user_one_id.eq.${user.id},user_two_id.eq.${user.id}`).order("matched_at", { ascending: false });
+      if (discoveryResult.error) throw discoveryResult.error;
       if (matchError) throw matchError;
-      setCandidates((discovery ?? []) as Candidate[]);
+      setCandidates((discoveryResult.data ?? []) as Candidate[]);
       const active = (matchRows ?? []) as Match[];
       setMatches(active);
       const ids = [...new Set(active.map((m) => m.user_one_id === user.id ? m.user_two_id : m.user_one_id))];
@@ -163,7 +163,6 @@ export default function CampusConnect({ client, user, profile, universityName, o
       <p>Your profile is not discoverable until you opt in. Only verified students at your university who also opt in can discover you. Likes stay private; messaging starts only after a mutual match.</p>
       <form onSubmit={(e) => void saveConsent(e)} className="cc-consent-form">
         <label>What are you looking for? <select value={intent} onChange={(e) => setIntent(e.target.value as typeof intent)}><option value="dating">Dating</option><option value="friendship">Friendship</option><option value="meeting_people">Meeting new people</option><option value="open_to_connections">Open to connections</option></select></label>
-        <label>What are you looking for? <select value={intent} onChange={(e) => setIntent(e.target.value as typeof intent)}><option value="dating">Dating</option><option value="friendship">Friendship</option><option value="meeting_people">Meeting new people</option><option value="open_to_connections">Open to connections</option></select></label>
         <label><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)}/> I confirm that I am 18 years of age or older.</label>
         <label><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}/> I understand and consent to my limited student profile being shown to eligible Campus Connect students at my university.</label>
         <button className="cc-primary" disabled={!adult || !consent || busy}>{busy ? "Saving…" : "Enable Campus Connect"}</button>
@@ -192,7 +191,6 @@ export default function CampusConnect({ client, user, profile, universityName, o
         </aside>
         <div className="cc-thread">{selectedMatch ? <>
           <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
-          <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
           <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
           <div className="cc-message-list">{messages.map((message) => <p key={message.id} className={message.sender_id === user.id ? "mine" : ""}>{message.body}<small>{new Date(message.created_at).toLocaleString()}</small></p>)}</div>
           <form className="cc-send" onSubmit={(e) => void send(e)}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a message to your match…" aria-label="Message" /><button disabled={busy || !draft.trim()}>Send</button></form>
