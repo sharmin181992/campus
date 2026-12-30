@@ -177,6 +177,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
+DECLARE did_unmatch boolean := false;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   UPDATE public.campus_connect_matches
@@ -184,7 +185,8 @@ BEGIN
   WHERE id = target_match_id
     AND status = 'active'
     AND auth.uid() IN (user_one_id, user_two_id);
-  IF FOUND THEN
+  did_unmatch := FOUND;
+  IF did_unmatch THEN
     DELETE FROM public.campus_connect_likes
     WHERE (from_user_id = auth.uid() AND to_user_id IN (
       SELECT CASE WHEN user_one_id = auth.uid() THEN user_two_id ELSE user_one_id END
@@ -195,9 +197,9 @@ BEGIN
       FROM public.campus_connect_matches WHERE id = target_match_id
     ));
   END IF;
-  RETURN FOUND;
+  RETURN did_unmatch;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.campus_connect_like(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.campus_connect_like(uuid) TO authenticated;
