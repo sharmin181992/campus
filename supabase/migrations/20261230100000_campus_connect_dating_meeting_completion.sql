@@ -358,7 +358,7 @@ CREATE OR REPLACE FUNCTION public.campus_connect_unmatch(target_match_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE actor uuid := auth.uid(); did_unmatch boolean := false;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
@@ -381,7 +381,7 @@ BEGIN
   END IF;
   RETURN did_unmatch;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.campus_connect_unmatch(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.campus_connect_unmatch(uuid) TO authenticated;
 
