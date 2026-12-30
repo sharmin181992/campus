@@ -19,7 +19,7 @@ try {
   if (!ready) throw new Error("Vite preview did not become ready on port 4173.");
 
   browser = await chromium.launch({ headless: true });
-  for (const viewport of [{ name: "mobile", width: 390, height: 844 }, { name: "desktop", width: 1365, height: 900 }]) {
+  for (const viewport of [{ name: "mobile", width: 390, height: 844 }, { name: "tablet", width: 768, height: 1024 }, { name: "desktop", width: 1365, height: 900 }]) {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -59,8 +59,17 @@ try {
     if (firstFocus.tag === "body" || firstFocus.outline === "none" || Number.parseFloat(firstFocus.width) < 2) {
       throw new Error(`${viewport.name}: first keyboard-focused control has no visible focus indicator (${JSON.stringify(firstFocus)}).`);
     }
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    if (!(await page.getByRole("heading", { name: "Create your GaGa Campus account." }).count())) {
+      throw new Error(viewport.name + ": homepage create-account action did not open signup.");
+    }
+    await page.getByRole("button", { name: "Back to homepage" }).click();
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
+    if (!(await page.getByRole("heading", { name: "Welcome back to your campus." }).count())) {
+      throw new Error(viewport.name + ": homepage login action did not open login.");
+    }
     if (pageErrors.length) throw new Error(`${viewport.name}: uncaught browser errors: ${pageErrors.join("; ")}`);
-    console.log(`PASS ${viewport.name}: landing route, key sections, no overflow, named controls, visible keyboard focus, no uncaught errors.`);
+    console.log(`PASS ${viewport.name}: landing route, signup/login navigation, key sections, no overflow, named controls, visible keyboard focus, no uncaught errors.`);
     await page.close();
   }
 } finally {
