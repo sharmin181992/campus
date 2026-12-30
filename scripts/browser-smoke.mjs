@@ -94,6 +94,10 @@ try {
     if (loginRequest.create_user !== false) {
       throw new Error(viewport.name + ": login request unexpectedly enabled account creation.");
     }
+    const expiredLinkResponse = await page.goto("http://127.0.0.1:4173/?error=access_denied&error_code=otp_expired", { waitUntil: "networkidle", timeout: 30000 });
+    if (!expiredLinkResponse?.ok() || !(await page.locator(".public-auth-notice").count())) {
+      throw new Error(viewport.name + ": expired email-link recovery notice was not shown.");
+    }
     if (pageErrors.length) throw new Error(`${viewport.name}: uncaught browser errors: ${pageErrors.join("; ")}`);
     console.log(`PASS ${viewport.name}: landing route, signup/login navigation, key sections, no overflow, named controls, visible keyboard focus, no uncaught errors.`);
     await page.close();
