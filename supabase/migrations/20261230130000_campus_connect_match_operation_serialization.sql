@@ -162,3 +162,45 @@ REVOKE ALL ON FUNCTION public.campus_connect_propose_meeting(uuid, text, text, t
 GRANT EXECUTE ON FUNCTION public.campus_connect_propose_meeting(uuid, text, text, timestamptz, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.campus_connect_respond_meeting(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.campus_connect_respond_meeting(uuid, text) TO authenticated;
+
+-- Unmatch uses the same pair-level advisory lock as like, pass and block.
+-- Acquire it before updating the match row to avoid lock-order inversions.
+CREATE OR REPLACE FUNCTION public.campus_connect_unmatch(target_match_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = auth, pg_catalog
+AS $$
+DECLARE
+  actor uuid := auth.uid();
+  low_id uuid;
+  high_id uuid;
+  did_unmatch boolean := false;
+BEGIN
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  SELECT m.user_one_id, m.user_two_id INTO low_id, high_id
+  FROM public.campus_connect_matches m
+  WHERE m.id = target_match_id AND m.status = 'active'
+    AND actor IN (m.user_one_id, m.user_two_id);
+  IF low_id IS NULL OR high_id IS NULL THEN RETURN false; END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    LEAST(low_id, high_id)::text || ':' || GREATEST(low_id, high_id)::text, 0));
+
+  UPDATE public.campus_connect_matches
+  SET status = 'unmatched', ended_at = now()
+  WHERE id = target_match_id AND status = 'active'
+    AND actor IN (user_one_id, user_two_id);
+  did_unmatch := FOUND;
+  IF did_unmatch THEN
+    DELETE FROM public.campus_connect_messages WHERE match_id = target_match_id;
+    DELETE FROM public.campus_connect_meeting_plans WHERE match_id = target_match_id;
+    DELETE FROM public.campus_connect_likes
+    WHERE (from_user_id = actor AND to_user_id IN (low_id, high_id))
+       OR (to_user_id = actor AND from_user_id IN (low_id, high_id));
+  END IF;
+  RETURN did_unmatch;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.campus_connect_unmatch(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.campus_connect_unmatch(uuid) TO authenticated;
