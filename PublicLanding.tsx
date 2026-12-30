@@ -45,9 +45,11 @@ function timeAgo(value: string) {
 export default function PublicLanding({
   client,
   onJoin,
+  onLogin,
 }: {
   client: SupabaseClient<Database>;
   onJoin: () => void;
+  onLogin: () => void;
 }) {
   const [activities, setActivities] = useState<PublicActivity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,19 +94,19 @@ export default function PublicLanding({
           <a href="#how-it-works">How it works</a>
         </nav>
         <div className="public-header-actions">
-          <button className="public-login-link" onClick={onJoin}>Log in</button>
-          <button className="public-join-button" onClick={onJoin}>Join GaGa Campus <ArrowRight size={15} /></button>
+          <button className="public-login-link" onClick={onLogin}>Log in</button>
+          <button className="public-join-button" onClick={onJoin}>Create account <ArrowRight size={15} /></button>
         </div>
       </header>
 
       <section className="public-hero">
         <div className="public-hero-copy">
-          <p className="public-eyebrow"><span /> BANGLADESH'S PRIVATE-UNIVERSITY COMMUNITY</p>
+          <p className="public-eyebrow"><span /> BANGLADESH'S UNIVERSITY COMMUNITY</p>
           <h1>Meet your people.<br /><em>Find your campus circle.</em></h1>
-          <p className="public-hero-lead">Campus Connect helps verified university students discover people at their own university. A connection becomes a match only when both students choose each other. Explore GaGa Campus first—no account required.</p>
+          <p className="public-hero-lead">A student community for campus connections, study groups, peer support and opportunities. Explore what is public first, then create an account to join your university community.</p>
           <div className="public-hero-actions">
             <a className="public-primary-cta" href="#campus-connect">Discover Campus Connect <ArrowRight size={17} /></a>
-            <button className="public-secondary-cta" onClick={onJoin}>Join GaGa Campus</button>
+            <button className="public-secondary-cta" onClick={onJoin}>Create your account</button>
           </div>
           <div className="public-trust-note"><ShieldCheck size={16} /> Mutual matches only. No public like counts. Messaging stays private.</div>
         </div>
@@ -124,7 +126,7 @@ export default function PublicLanding({
           <p className="public-eyebrow">THE FIRST FEATURE TO EXPLORE</p>
           <h2>Campus Connect.<br /><em>Connection by mutual choice.</em></h2>
           <p>Meet discoverable, verified students from your own university. Your interest stays private. Neither person is told about a like unless the other person likes back.</p>
-          <button className="public-primary-cta" onClick={onJoin}>Get started with Campus Connect <ArrowRight size={16} /></button>
+          <button className="public-primary-cta" onClick={onJoin}>Create an account to continue <ArrowRight size={16} /></button>
           <small>Campus Connect is opt-in and intended for adults (18+). It is not a public dating feed.</small>
         </div>
         <div className="public-connect-steps">
@@ -153,7 +155,7 @@ export default function PublicLanding({
             <div className="public-empty-icon"><MessageCircle size={22} /></div>
             <h3>The public campus feed is getting started</h3>
             <p>When students choose to share a post publicly, it will appear here. Private posts and student details are never shown in this preview.</p>
-            <button onClick={onJoin}>Be among the first to join <ArrowRight size={15} /></button>
+            <button onClick={onJoin}>Create your account <ArrowRight size={15} /></button>
           </div>
         ) : (
           <div className="public-activity-grid">
@@ -201,7 +203,7 @@ export default function PublicLanding({
 
       <section className="public-bottom-cta">
         <div><p className="public-eyebrow">YOUR CAMPUS IS BETTER TOGETHER</p><h2>Make more of university life.</h2><p>Join the student community when you're ready.</p></div>
-        <button onClick={onJoin}>Get started <ArrowRight size={16} /></button>
+        <button onClick={onJoin}>Create account <ArrowRight size={16} /></button>
       </section>
       <footer className="public-footer"><a className="public-brand" href="/"><img src="/icon.svg" alt="" /><span>GaGa Campus</span></a><span>Built for Bangladesh's university community.</span><span>Learn · Connect · Grow</span></footer>
     </main>
