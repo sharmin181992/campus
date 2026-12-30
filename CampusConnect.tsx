@@ -144,7 +144,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
     if (!details?.trim()) return;
     const { error } = await client.from("reports").insert({
       university_id: profile.university_id!, reporter_id: user.id, target_user_id: otherId,
-      reason: "campus_connect_safety", details: details.trim().slice(0, 2000),
+      reason: "unsafe", details: details.trim().slice(0, 2000),
     });
     if (error) onError(error.message); else onError("Report submitted to campus moderation.");
   };
