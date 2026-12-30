@@ -23,6 +23,9 @@ try {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route("https://campus-smoke.supabase.co/rest/v1/public_campus_activity**", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    });
     const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 30000 });
     if (!response?.ok()) throw new Error(`${viewport.name}: landing page returned HTTP ${response?.status() ?? "no response"}`);
     if (!(await page.locator("main.public-home").count())) throw new Error(`${viewport.name}: public landing root is missing.`);
