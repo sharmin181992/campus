@@ -26,6 +26,9 @@ try {
     await page.route("https://campus-smoke.supabase.co/rest/v1/public_campus_activity**", async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     });
+    await page.route("https://campus-smoke.supabase.co/auth/v1/otp**", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
     const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 30000 });
     if (!response?.ok()) throw new Error(`${viewport.name}: landing page returned HTTP ${response?.status() ?? "no response"}`);
     if (!(await page.locator("main.public-home").count())) throw new Error(`${viewport.name}: public landing root is missing.`);
@@ -63,10 +66,24 @@ try {
     if (!(await page.getByRole("heading", { name: "Create your GaGa Campus account." }).count())) {
       throw new Error(viewport.name + ": homepage create-account action did not open signup.");
     }
+    await page.locator("#campus-email").fill("signup@example.com");
+    const signupResponse = page.waitForResponse((response) => response.url().includes("/auth/v1/otp"));
+    await page.getByRole("button", { name: "Create account with email" }).click();
+    const signupRequest = (await signupResponse).request().postDataJSON();
+    if (signupRequest.create_user !== true) {
+      throw new Error(viewport.name + ": signup request did not enable account creation.");
+    }
     await page.getByRole("button", { name: "Back to homepage" }).click();
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     if (!(await page.getByRole("heading", { name: "Welcome back to your campus." }).count())) {
       throw new Error(viewport.name + ": homepage login action did not open login.");
+    }
+    await page.locator("#campus-email").fill("existing@example.com");
+    const loginResponse = page.waitForResponse((response) => response.url().includes("/auth/v1/otp"));
+    await page.getByRole("button", { name: "Continue with email" }).click();
+    const loginRequest = (await loginResponse).request().postDataJSON();
+    if (loginRequest.create_user !== false) {
+      throw new Error(viewport.name + ": login request unexpectedly enabled account creation.");
     }
     if (pageErrors.length) throw new Error(`${viewport.name}: uncaught browser errors: ${pageErrors.join("; ")}`);
     console.log(`PASS ${viewport.name}: landing route, signup/login navigation, key sections, no overflow, named controls, visible keyboard focus, no uncaught errors.`);
