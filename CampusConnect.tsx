@@ -192,6 +192,20 @@ export default function CampusConnect({ client, user, profile, universityName, o
     setBusy(true); const { error } = await client.rpc("campus_connect_respond_meeting", { target_plan_id: planId, decision });
     if (error) onError(error.message); else if (selected) await openMatch(selected); setBusy(false);
   };
+  const saveIntent = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true); onError("");
+    const { error } = await client.rpc("campus_connect_set_preferences", {
+      enabled: true,
+      paused: profile.campus_connect_paused,
+      adult_confirmed: true,
+      consent_version: profile.campus_connect_consent_version ?? "2026-12-30-v1",
+      intent,
+    });
+    if (error) onError(error.message);
+    else await onProfileChanged();
+    setBusy(false);
+  };
 
   const selectedMatch = matches.find((m) => m.id === selected);
   const selectedOther = selectedMatch ? (selectedMatch.user_one_id === user.id ? selectedMatch.user_two_id : selectedMatch.user_one_id) : "";
@@ -252,7 +266,13 @@ export default function CampusConnect({ client, user, profile, universityName, o
           <form className="cc-send" onSubmit={(e) => void send(e)}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a message to your match…" aria-label="Message" /><button disabled={busy || !draft.trim()}>Send</button></form>
         </> : <div className="cc-empty"><MessageCircle size={28}/><h2>Your private conversations</h2><p>Select a mutual match to open its message thread. Only the two matched students can read or send messages.</p></div>}</div>
       </div>}
-      {tab === "safety" && <div className="cc-safety-card"><div><ShieldCheck size={23}/><h2>Control your visibility</h2><p>Pause discovery to temporarily hide your profile. Existing matches and conversations remain available. Disable Campus Connect to leave and clear your adult self-confirmation.</p></div><div className="cc-safety-actions"><button className="cc-secondary" disabled={busy} onClick={() => void setVisibility(false)}><Pause size={16}/> Pause discovery</button>
+      {tab === "safety" && <div className="cc-safety-card"><div><ShieldCheck size={23}/><h2>Control your visibility</h2><p>Pause discovery to temporarily hide your profile. Existing matches and conversations remain available. Disable Campus Connect to leave and clear your adult self-confirmation.</p></div>
+      <form className="cc-meeting-form" onSubmit={(event) => void saveIntent(event)}>
+        <label>Connection intention<select value={intent} onChange={(event) => setIntent(event.target.value as typeof intent)}><option value="dating">Dating</option><option value="friendship">Friendship</option><option value="meeting_people">Meeting new people</option><option value="open_to_connections">Open to connections</option></select></label>
+        <small>Changing your intention updates which students can discover you and who appears in your discovery list.</small>
+        <button type="submit" disabled={busy || intent === profile.campus_connect_intent}>Save intention</button>
+      </form>
+      <div className="cc-safety-actions"><button className="cc-secondary" disabled={busy} onClick={() => void setVisibility(false)}><Pause size={16}/> Pause discovery</button>
       <button className="cc-secondary" disabled={busy} onClick={() => void setVisibility(true)}><Play size={16}/> Resume discovery</button><button className="cc-danger" disabled={busy} onClick={() => void setVisibility(false, true)}><Ban size={16}/> Disable Campus Connect</button><button className="cc-secondary" disabled={busy} onClick={() => void load()}><Play size={16}/> Refresh</button></div></div>}
     </>}
   </section>;
