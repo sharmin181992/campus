@@ -384,6 +384,10 @@ export type Database = {
       };
     };
     Functions: {
+      campus_connect_get_launch_status: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       campus_connect_discover: {
         Args: { result_limit?: number };
         Returns: {
