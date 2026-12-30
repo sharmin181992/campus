@@ -797,7 +797,7 @@ function SignInPage({
             <form className="live-form" onSubmit={(event) => void submit(event)}>
               <label htmlFor="campus-email">Email address</label>
               <input id="campus-email" type="email" autoComplete="email" required maxLength={254} value={email}
-                onChange={(event) => { setEmail(event.target.value); setSent(false); setCode(""); }}
+                onChange={(event) => { setEmail(event.target.value); setSent(false); setCode(""); setSuccess(""); }}
                 placeholder="name@example.com" />
               <button className="live-button" disabled={sending || !email.trim()}>
                 {sending ? "Sending secure email…" : sent ? "Resend email" : intent === "signup" ? "Create account with email" : "Continue with email"}
