@@ -71,7 +71,7 @@ try {
     if (firstFocus.tag === "body" || firstFocus.outline === "none" || Number.parseFloat(firstFocus.width) < 2) {
       throw new Error(`${viewport.name}: first keyboard-focused control has no visible focus indicator (${JSON.stringify(firstFocus)}).`);
     }
-    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await page.locator("header").getByRole("button", { name: "Create account", exact: true }).click();
     if (!(await page.getByRole("heading", { name: "Create your GaGa Campus account." }).count())) {
       throw new Error(viewport.name + ": homepage create-account action did not open signup.");
     }
