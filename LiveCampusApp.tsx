@@ -257,6 +257,20 @@ function AuthenticatedApp({
 
   useEffect(() => {
     let active = true;
+    const callbackParams = new URLSearchParams(window.location.search);
+    const callbackError = callbackParams.get("error_code") ?? callbackParams.get("error");
+    if (callbackError) {
+      setError("That email link has already been used or expired. Request a new email and enter the six-digit code.");
+      callbackParams.delete("error");
+      callbackParams.delete("error_code");
+      callbackParams.delete("error_description");
+      const remainingQuery = callbackParams.toString();
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname + (remainingQuery ? "?" + remainingQuery : "") + window.location.hash,
+      );
+    }
     void client.auth
       .getSession()
       .then(({ data, error: sessionError }) => {
@@ -358,6 +372,7 @@ function AuthenticatedApp({
     ) : (
       <PublicLanding
         client={client}
+        authError={error}
         onJoin={() => { setAuthIntent("signup"); setError(""); setShowSignIn(true); }}
         onLogin={() => { setAuthIntent("login"); setError(""); setShowSignIn(true); }}
       />
