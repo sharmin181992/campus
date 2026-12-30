@@ -5435,3 +5435,11 @@ input:focus, textarea:focus, select:focus {
   .public-hero-actions { align-items: stretch; }
   .public-primary-cta, .public-secondary-cta { justify-content: center; }
 }
+
+
+/* Keep keyboard focus visible on links and native form controls. */
+a:focus-visible,
+select:focus-visible {
+  outline: 3px solid #82bca2;
+  outline-offset: 2px;
+}
