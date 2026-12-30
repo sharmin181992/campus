@@ -27,7 +27,16 @@ try {
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     });
     await page.route("https://campus-smoke.supabase.co/auth/v1/otp**", async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-headers": "apikey, authorization, content-type, x-client-info",
+          "access-control-allow-methods": "POST, OPTIONS",
+        },
+        contentType: "application/json",
+        body: "{}",
+      });
     });
     const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 30000 });
     if (!response?.ok()) throw new Error(`${viewport.name}: landing page returned HTTP ${response?.status() ?? "no response"}`);
