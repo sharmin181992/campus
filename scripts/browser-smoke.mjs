@@ -1,0 +1,50 @@
+import { spawn } from "node:child_process";
+import process from "node:process";
+import { chromium } from "playwright";
+
+const server = spawn("npm", ["run", "preview", "--", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], {
+  stdio: "inherit",
+  env: { ...process.env, CI: "1" },
+});
+let browser;
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      const response = await fetch("http://127.0.0.1:4173/");
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  if (!ready) throw new Error("Vite preview did not become ready on port 4173.");
+
+  browser = await chromium.launch({ headless: true });
+  for (const viewport of [{ name: "mobile", width: 390, height: 844 }, { name: "desktop", width: 1365, height: 900 }]) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route("https://campus-smoke.supabase.co/rest/v1/public_campus_activity**", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    });
+    const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 30000 });
+    if (!response?.ok()) throw new Error(`${viewport.name}: landing page returned HTTP ${response?.status() ?? "no response"}`);
+    if (!(await page.locator("main.public-home").count())) throw new Error(`${viewport.name}: public landing root is missing.`);
+    if (!(await page.locator("h1").count())) throw new Error(`${viewport.name}: primary heading is missing.`);
+    for (const section of ["campus-connect", "activities", "features", "how-it-works"]) {
+      if (!(await page.locator(`#${section}`).count())) throw new Error(`${viewport.name}: #${section} section is missing.`);
+    }
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    if (dimensions.document > dimensions.viewport + 1) {
+      throw new Error(`${viewport.name}: horizontal overflow (${dimensions.document}px > ${dimensions.viewport}px).`);
+    }
+    if (pageErrors.length) throw new Error(`${viewport.name}: uncaught browser errors: ${pageErrors.join("; ")}`);
+    console.log(`PASS ${viewport.name}: landing route, key sections, no horizontal overflow, no uncaught browser errors.`);
+    await page.close();
+  }
+} finally {
+  if (browser) await browser.close();
+  server.kill("SIGTERM");
+}

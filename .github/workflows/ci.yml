@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "design/**"]
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "design/**"]
   workflow_dispatch:
 
 permissions:
@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   validate:
-    name: Typecheck and production build
-    runs-on: ubuntu-latest
+    name: Typecheck, build and browser smoke checks
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,4 +27,13 @@ jobs:
       - name: TypeScript check
         run: npm run typecheck
       - name: Production build
+        env:
+          VITE_SUPABASE_URL: https://campus-smoke.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: campus-smoke-placeholder-key
         run: npm run build
+      - name: Install Playwright for CI smoke checks
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Desktop and mobile browser smoke checks
+        run: npm run test:browser-smoke
