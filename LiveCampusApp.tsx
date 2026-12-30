@@ -895,7 +895,7 @@ function SetupProfile({
 
       let documentPath: string | null = null;
       if (method === "student_id" && file) {
-        documentPath = user.id + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^\\w.-]/g, "_");
+        documentPath = user.id + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^\w.-]/g, "_");
         const { error: uploadError } = await client.storage
           .from("student-verification")
           .upload(documentPath, file, { contentType: file.type, upsert: false });
