@@ -150,17 +150,25 @@ function AuthenticatedApp({
     setLoading(true);
     setError("");
     try {
-      const [profileResult, universityResult] = await Promise.all([
-        client.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      const [profileResult, preferencesResult, universityResult] = await Promise.all([
+        client.from("profiles")
+          .select("id,university_id,display_name,department,study_year,bio,avatar_path,is_discoverable,verification_status,verified_at,created_at,updated_at")
+          .eq("id", user.id).maybeSingle(),
+        client.rpc("campus_connect_get_preferences"),
         client.from("universities").select("*").eq("active", true).order("name"),
       ]);
       if (profileResult.error) throw profileResult.error;
+      if (preferencesResult.error) throw preferencesResult.error;
       if (universityResult.error) throw universityResult.error;
       if (!profileResult.data) {
         throw new Error("Your student profile could not be found. Contact campus support.");
       }
+      const connectPreferences = preferencesResult.data?.[0];
+      if (!connectPreferences) {
+        throw new Error("Campus Connect privacy settings could not be loaded. Contact campus support.");
+      }
 
-      const nextProfile = profileResult.data;
+      const nextProfile: ProfileRow = { ...profileResult.data, ...connectPreferences };
       setProfile(nextProfile);
       setUniversities(universityResult.data);
 
