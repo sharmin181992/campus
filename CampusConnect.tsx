@@ -31,6 +31,8 @@ export default function CampusConnect({ client, user, profile, universityName, o
   const [meetingKind, setMeetingKind] = useState<MeetingPlan["venue_type"]>("campus_public");
   const [meetingWhen, setMeetingWhen] = useState("");
   const [meetingNote, setMeetingNote] = useState("");
+  const [reportingFor, setReportingFor] = useState("");
+  const [reportDetails, setReportDetails] = useState("");
 
 
   const load = useCallback(async () => {
@@ -145,14 +147,25 @@ export default function CampusConnect({ client, user, profile, universityName, o
     setBusy(false);
   };
 
-  const report = async (otherId: string) => {
-    const details = window.prompt("Briefly describe the safety concern (do not include passwords or sensitive information):");
-    if (!details?.trim()) return;
+  const report = async (event: FormEvent, otherId: string) => {
+    event.preventDefault();
+    const details = reportDetails.trim();
+    if (!profile.university_id || details.length < 10) {
+      onError("Provide at least 10 characters describing the safety concern.");
+      return;
+    }
+    setBusy(true); onError("");
     const { error } = await client.from("reports").insert({
-      university_id: profile.university_id!, reporter_id: user.id, target_user_id: otherId,
-      reason: "unsafe", details: details.trim().slice(0, 2000),
+      university_id: profile.university_id, reporter_id: user.id, target_user_id: otherId,
+      reason: "unsafe", details: details.slice(0, 2000),
     });
-    if (error) onError(error.message); else onError("Report submitted to campus moderation.");
+    if (error) onError(error.message);
+    else {
+      setReportingFor("");
+      setReportDetails("");
+      onError("Report submitted to campus moderation.");
+    }
+    setBusy(false);
   };
 
   const proposeMeeting = async (event: FormEvent, matchId: string) => {
@@ -221,7 +234,11 @@ export default function CampusConnect({ client, user, profile, universityName, o
           {matches.map((match) => { const other = match.user_one_id === user.id ? match.user_two_id : match.user_one_id; return <button key={match.id} className={selected === match.id ? "selected" : ""} onClick={() => void openMatch(match.id)}><span className="cc-avatar small">{(people[other] ?? "S").charAt(0)}</span><span><strong>{people[other] ?? "Campus student"}</strong><small>Mutual match · {new Date(match.matched_at).toLocaleDateString()}</small></span></button>; })}
         </aside>
         <div className="cc-thread">{selectedMatch ? <>
-          <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
+          <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => { setReportingFor(selectedOther); setReportDetails(""); }}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
+          {reportingFor === selectedOther && <form className="cc-meeting-form" onSubmit={(event) => void report(event, selectedOther)}>
+            <label>Describe the safety concern<textarea required minLength={10} maxLength={2000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Explain what happened. Do not include passwords or unnecessary personal information." /></label>
+            <div><button type="submit" disabled={busy}>Submit report</button><button type="button" disabled={busy} onClick={() => { setReportingFor(""); setReportDetails(""); }}>Cancel</button></div>
+          </form>}
           <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}{plan.status === "pending" && plan.proposed_by === user.id && <button disabled={busy} onClick={() => void respondMeeting(plan.id,"cancelled")}>Cancel proposal</button>}</div>)}<button disabled={busy} onClick={() => setShowMeetingForm((open) => !open)}>Suggest a public meeting</button>
             {showMeetingForm && <form className="cc-meeting-form" onSubmit={(event) => void proposeMeeting(event, selectedMatch.id)}>
               <label>Venue name<input required minLength={2} maxLength={160} value={meetingVenue} onChange={(event) => setMeetingVenue(event.target.value)} placeholder="e.g. Main campus cafeteria" /></label>
