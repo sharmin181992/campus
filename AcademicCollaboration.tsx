@@ -72,6 +72,14 @@ export default function AcademicCollaboration({ client, user, profile, onError, 
         await client.from("campus_posts").delete().eq("id", post.id).eq("author_id", user.id);
         throw groupError;
       }
+      const { data: createdGroup, error: createdGroupError } = await client
+        .from("study_groups").select("id").eq("post_id", post.id).single();
+      if (createdGroupError) throw createdGroupError;
+      const { error: membershipError } = await client.from("study_group_members").upsert(
+        { group_id: createdGroup.id, user_id: user.id },
+        { onConflict: "group_id,user_id", ignoreDuplicates: true },
+      );
+      if (membershipError) throw membershipError;
       setTitle(""); setSubject(""); setDetails(""); setDeadline(""); setComposer(false);
       onNotice("Your study group is now open to verified students at your university.");
       await refresh();
@@ -95,7 +103,12 @@ export default function AcademicCollaboration({ client, user, profile, onError, 
     if (!window.confirm("Close this study group? Students will no longer be able to join.")) return;
     setBusy(true);
     const { error } = await client.from("study_groups").update({ status: "closed" }).eq("id", card.group.id).eq("created_by", user.id);
-    if (error) onError(error.message); else await refresh();
+    if (error) onError(error.message);
+    else {
+      const { error: postError } = await client.from("campus_posts").update({ status: "closed" }).eq("id", card.group.post_id).eq("author_id", user.id);
+      if (postError) onError(postError.message);
+      await refresh();
+    }
     setBusy(false);
   };
 
