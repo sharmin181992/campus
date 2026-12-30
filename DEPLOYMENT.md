@@ -22,7 +22,7 @@ Never commit service-account JSON or other private credentials to this repositor
 
 Campus Connect discovery is controlled by the private server-side row
 `private.campus_connect_launch_control`. The migration
-`20261230190000_campus_connect_global_launch_gate.sql` creates the row disabled
+`20261230115015_campus_connect_global_launch_gate.sql` creates the row disabled
 by default. Do not enable it while adult eligibility relies only on a checkbox
 or other self-attestation.
 
