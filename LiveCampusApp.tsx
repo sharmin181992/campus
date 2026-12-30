@@ -873,8 +873,14 @@ function SetupProfile({
       return;
     }
 
+    if (!name.trim() || !department.trim() || !Number.isInteger(Number(year)) || Number(year) < 1) {
+      onError("Enter your name, department, and a valid study year.");
+      return;
+    }
+
     setSaving(true);
     onError("");
+    let uploadedDocumentPath: string | null = null;
     try {
       const { error: profileError } = await client
         .from("profiles")
@@ -889,11 +895,12 @@ function SetupProfile({
 
       let documentPath: string | null = null;
       if (method === "student_id" && file) {
-        documentPath = `${user.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+        documentPath = user.id + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^\\w.-]/g, "_");
         const { error: uploadError } = await client.storage
           .from("student-verification")
           .upload(documentPath, file, { contentType: file.type, upsert: false });
         if (uploadError) throw uploadError;
+        uploadedDocumentPath = documentPath;
       }
 
       const { error: requestError } = await client.from("verification_requests").insert({
@@ -904,9 +911,19 @@ function SetupProfile({
         document_path: documentPath,
       });
       if (requestError) throw requestError;
+      uploadedDocumentPath = null;
       onSubmitted();
     } catch (submitError) {
-      onError(messageOf(submitError));
+      let errorMessage = messageOf(submitError);
+      if (uploadedDocumentPath) {
+        const { error: cleanupError } = await client.storage
+          .from("student-verification")
+          .remove([uploadedDocumentPath]);
+        if (cleanupError) {
+          errorMessage += " The uploaded ID file could not be removed automatically; please retry or contact campus support.";
+        }
+      }
+      onError(errorMessage);
     } finally {
       setSaving(false);
     }
