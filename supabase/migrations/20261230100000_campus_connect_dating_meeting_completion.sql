@@ -73,12 +73,12 @@ DECLARE actor uuid := auth.uid();
 p public.profiles%ROWTYPE;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
-  IF intent NOT IN ('dating','friendship','meeting_people','open_to_connections') THEN
+  IF intent IS NULL OR intent NOT IN ('dating','friendship','meeting_people','open_to_connections') THEN
     RAISE EXCEPTION 'Invalid connection intention';
   END IF;
   SELECT * INTO p FROM public.profiles WHERE id = actor FOR UPDATE;
   IF p.id IS NULL THEN RAISE EXCEPTION 'Student profile not found'; END IF;
-  IF enabled AND (p.verification_status <> 'verified' OR p.university_id IS NULL OR NOT adult_confirmed) THEN
+  IF enabled AND (p.verification_status <> 'verified' OR p.university_id IS NULL OR adult_confirmed IS NOT TRUE) THEN
     RAISE EXCEPTION 'Verified university membership and adult eligibility confirmation are required';
   END IF;
   IF enabled AND (consent_version IS NULL OR char_length(consent_version) NOT BETWEEN 1 AND 40) THEN
@@ -204,7 +204,7 @@ AS $$
 DECLARE actor uuid := auth.uid();
 plan public.campus_connect_meeting_plans%ROWTYPE;
 BEGIN
-  IF actor IS NULL OR decision NOT IN ('accepted','declined','cancelled') THEN
+  IF actor IS NULL OR decision IS NULL OR decision NOT IN ('accepted','declined','cancelled') THEN
     RAISE EXCEPTION 'Invalid response';
   END IF;
   SELECT p.* INTO plan
