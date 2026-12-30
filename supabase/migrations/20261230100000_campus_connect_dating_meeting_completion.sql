@@ -70,7 +70,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE actor uuid := auth.uid();
-DECLARE p public.profiles%ROWTYPE;
+p public.profiles%ROWTYPE;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   IF intent NOT IN ('dating','friendship','meeting_people','open_to_connections') THEN
@@ -104,8 +104,8 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE actor uuid := auth.uid();
-DECLARE a public.profiles%ROWTYPE;
-DECLARE b public.profiles%ROWTYPE;
+a public.profiles%ROWTYPE;
+b public.profiles%ROWTYPE;
 BEGIN
   IF actor IS NULL OR target_user_id IS NULL OR actor = target_user_id THEN
     RAISE EXCEPTION 'Invalid request';
@@ -167,7 +167,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE actor uuid := auth.uid();
-DECLARE new_id uuid;
+new_id uuid;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   IF meeting_time <= now() OR meeting_time > now() + interval '90 days' THEN
@@ -202,7 +202,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE actor uuid := auth.uid();
-DECLARE plan public.campus_connect_meeting_plans%ROWTYPE;
+plan public.campus_connect_meeting_plans%ROWTYPE;
 BEGIN
   IF actor IS NULL OR decision NOT IN ('accepted','declined','cancelled') THEN
     RAISE EXCEPTION 'Invalid response';
@@ -238,7 +238,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE actor uuid := auth.uid();
-DECLARE actor_profile public.profiles%ROWTYPE;
+actor_profile public.profiles%ROWTYPE;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   SELECT * INTO actor_profile FROM public.profiles WHERE id=actor;
@@ -272,11 +272,11 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE actor uuid := auth.uid();
-DECLARE a public.profiles%ROWTYPE;
-DECLARE b public.profiles%ROWTYPE;
-DECLARE low_id uuid;
-DECLARE high_id uuid;
-DECLARE result_id uuid;
+a public.profiles%ROWTYPE;
+b public.profiles%ROWTYPE;
+low_id uuid;
+high_id uuid;
+result_id uuid;
 BEGIN
   IF actor IS NULL OR target_user_id IS NULL OR target_user_id=actor THEN RAISE EXCEPTION 'Invalid student'; END IF;
   SELECT * INTO a FROM public.profiles WHERE id=actor;
