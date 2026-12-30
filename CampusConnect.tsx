@@ -54,6 +54,17 @@ export default function CampusConnect({ client, user, profile, universityName, o
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const channel = client.channel(`campus-connect-messages-${selected}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "campus_connect_messages", filter: `match_id=eq.${selected}` }, (payload) => {
+        const incoming = payload.new as Message;
+        setMessages((current) => current.some((item) => item.id === incoming.id) ? current : [...current, incoming]);
+      })
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [client, selected]);
+
   const saveConsent = async (event: FormEvent) => {
     event.preventDefault();
     if (!adult || !consent) return;
@@ -191,7 +202,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
         </aside>
         <div className="cc-thread">{selectedMatch ? <>
           <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
-          <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
+          <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}{plan.status === "pending" && plan.proposed_by === user.id && <button disabled={busy} onClick={() => void respondMeeting(plan.id,"cancelled")}>Cancel proposal</button>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
           <div className="cc-message-list">{messages.map((message) => <p key={message.id} className={message.sender_id === user.id ? "mine" : ""}>{message.body}<small>{new Date(message.created_at).toLocaleString()}</small></p>)}</div>
           <form className="cc-send" onSubmit={(e) => void send(e)}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a message to your match…" aria-label="Message" /><button disabled={busy || !draft.trim()}>Send</button></form>
         </> : <div className="cc-empty"><MessageCircle size={28}/><h2>Your private conversations</h2><p>Select a mutual match to open its message thread. Only the two matched students can read or send messages.</p></div>}</div>
