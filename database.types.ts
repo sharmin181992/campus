@@ -410,6 +410,16 @@ export type Database = {
         Args: { enabled: boolean; paused: boolean; adult_confirmed: boolean; consent_version: string; intent: string };
         Returns: undefined;
       };
+      campus_connect_get_preferences: {
+        Args: Record<string, never>;
+        Returns: {
+          campus_connect_enabled: boolean;
+          campus_connect_paused: boolean;
+          campus_connect_adult_confirmed_at: string | null;
+          campus_connect_consent_version: string | null;
+          campus_connect_intent: "dating" | "friendship" | "meeting_people" | "open_to_connections";
+        }[];
+      };
       campus_connect_pass: { Args: { target_user_id: string }; Returns: undefined };
       campus_connect_block: { Args: { target_user_id: string }; Returns: undefined };
       campus_connect_propose_meeting: { Args: { target_match_id: string; venue: string; venue_kind: string; meeting_time: string; message?: string }; Returns: string };
