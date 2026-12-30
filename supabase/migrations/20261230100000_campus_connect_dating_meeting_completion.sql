@@ -301,7 +301,8 @@ BEGIN
   IF actor IS NULL OR target_user_id IS NULL OR target_user_id=actor THEN RAISE EXCEPTION 'Invalid student'; END IF;
   SELECT * INTO a FROM public.profiles WHERE id=actor;
   SELECT * INTO b FROM public.profiles WHERE id=target_user_id;
-  IF a.verification_status<>'verified' OR b.verification_status<>'verified'
+  IF a.id IS NULL OR b.id IS NULL
+    OR a.verification_status<>'verified' OR b.verification_status<>'verified'
     OR a.university_id IS NULL OR a.university_id<>b.university_id
     OR NOT a.campus_connect_enabled OR a.campus_connect_paused
     OR NOT b.campus_connect_enabled OR b.campus_connect_paused
