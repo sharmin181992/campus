@@ -313,6 +313,10 @@ BEGIN
     WHERE (blocker_id=actor AND blocked_id=target_user_id)
        OR (blocker_id=target_user_id AND blocked_id=actor)) THEN RAISE EXCEPTION 'This connection is unavailable'; END IF;
   IF EXISTS (SELECT 1 FROM public.campus_connect_passes
+    WHERE from_user_id=actor AND to_user_id=target_user_id) THEN
+    RAISE EXCEPTION 'You have already passed on this student';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.campus_connect_passes
     WHERE from_user_id=target_user_id AND to_user_id=actor) THEN
     RAISE EXCEPTION 'This connection is unavailable';
   END IF;
@@ -325,6 +329,17 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.campus_connect_likes
     WHERE from_user_id=target_user_id AND to_user_id=actor) THEN
     low_id:=LEAST(actor,target_user_id); high_id:=GREATEST(actor,target_user_id);
+    -- Never revive private history from an older unmatched match.
+    DELETE FROM public.campus_connect_messages
+    WHERE match_id IN (
+      SELECT id FROM public.campus_connect_matches
+      WHERE user_one_id=low_id AND user_two_id=high_id AND status='unmatched'
+    );
+    DELETE FROM public.campus_connect_meeting_plans
+    WHERE match_id IN (
+      SELECT id FROM public.campus_connect_matches
+      WHERE user_one_id=low_id AND user_two_id=high_id AND status='unmatched'
+    );
     INSERT INTO public.campus_connect_matches(user_one_id,user_two_id,university_id)
     VALUES(low_id,high_id,a.university_id)
     ON CONFLICT(user_one_id,user_two_id) DO UPDATE
