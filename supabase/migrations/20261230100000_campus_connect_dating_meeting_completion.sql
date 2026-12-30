@@ -44,11 +44,17 @@ CREATE INDEX IF NOT EXISTS campus_connect_meeting_plans_match_idx
   ON public.campus_connect_meeting_plans (match_id, created_at DESC);
 ALTER TABLE public.campus_connect_meeting_plans ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "matched students read meeting plans" ON public.campus_connect_meeting_plans;
-CREATE POLICY "matched students read meeting plans"
+CREATE POLICY "active unblocked matched students read meeting plans"
   ON public.campus_connect_meeting_plans FOR SELECT TO authenticated
   USING (EXISTS (
     SELECT 1 FROM public.campus_connect_matches m
-    WHERE m.id = match_id AND auth.uid() IN (m.user_one_id,m.user_two_id)
+    WHERE m.id = match_id AND m.status = 'active'
+      AND auth.uid() IN (m.user_one_id,m.user_two_id)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.student_blocks b
+        WHERE (b.blocker_id = m.user_one_id AND b.blocked_id = m.user_two_id)
+           OR (b.blocker_id = m.user_two_id AND b.blocked_id = m.user_one_id)
+      )
   ));
 REVOKE ALL ON public.campus_connect_meeting_plans FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.campus_connect_meeting_plans TO authenticated;
