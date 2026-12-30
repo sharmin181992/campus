@@ -199,7 +199,7 @@ BEGIN
   END IF;
   RETURN did_unmatch;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.campus_connect_like(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.campus_connect_like(uuid) TO authenticated;
