@@ -40,8 +40,27 @@ try {
     if (dimensions.document > dimensions.viewport + 1) {
       throw new Error(`${viewport.name}: horizontal overflow (${dimensions.document}px > ${dimensions.viewport}px).`);
     }
+    const unnamedControls = await page.locator("a, button, input, select, textarea").evaluateAll((nodes) => nodes
+      .filter((node) => {
+        const element = node;
+        const name = element.getAttribute("aria-label") || element.getAttribute("title") || element.innerText || element.value || "";
+        return !name.trim();
+      })
+      .map((node) => node.outerHTML.slice(0, 160)));
+    if (unnamedControls.length) throw new Error(`${viewport.name}: controls without an accessible name: ${unnamedControls.join(" | ")}`);
+
+    await page.keyboard.press("Tab");
+    const firstFocus = await page.evaluate(() => {
+      const element = document.activeElement;
+      if (!element || element === document.body) return { tag: "body", outline: "none", width: "0px" };
+      const style = getComputedStyle(element);
+      return { tag: element.tagName.toLowerCase(), outline: style.outlineStyle, width: style.outlineWidth };
+    });
+    if (firstFocus.tag === "body" || firstFocus.outline === "none" || Number.parseFloat(firstFocus.width) < 2) {
+      throw new Error(`${viewport.name}: first keyboard-focused control has no visible focus indicator (${JSON.stringify(firstFocus)}).`);
+    }
     if (pageErrors.length) throw new Error(`${viewport.name}: uncaught browser errors: ${pageErrors.join("; ")}`);
-    console.log(`PASS ${viewport.name}: landing route, key sections, no horizontal overflow, no uncaught browser errors.`);
+    console.log(`PASS ${viewport.name}: landing route, key sections, no overflow, named controls, visible keyboard focus, no uncaught errors.`);
     await page.close();
   }
 } finally {
