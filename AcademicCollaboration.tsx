@@ -90,11 +90,16 @@ export default function AcademicCollaboration({ client, user, profile, onError, 
   const close = async (card: GroupCard) => {
     if (!window.confirm("Close this study group? Students will no longer be able to join.")) return;
     setBusy(true);
-    const { error } = await client.from("study_groups").update({ status: "closed" }).eq("id", card.group.id).eq("created_by", user.id);
+    // study_groups is intentionally read-only to clients. Updating the
+    // owning campus_post invokes sync_study_group_status() in the database.
+    const { error } = await client.from("campus_posts")
+      .update({ status: "closed" })
+      .eq("id", card.group.post_id)
+      .eq("author_id", user.id)
+      .eq("kind", "study_partner");
     if (error) onError(error.message);
     else {
-      const { error: postError } = await client.from("campus_posts").update({ status: "closed" }).eq("id", card.group.post_id).eq("author_id", user.id);
-      if (postError) onError(postError.message);
+      onNotice("Your study group has been closed.");
       await refresh();
     }
     setBusy(false);
