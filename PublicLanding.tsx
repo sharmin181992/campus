@@ -107,7 +107,7 @@ export default function PublicLanding({
         </nav>
         <div className="public-header-actions">
           <button className="public-login-link" onClick={onLogin}>Log in</button>
-          <button className="public-join-button" onClick={onJoin}>Create free account <ArrowUpRight size={15} /></button>
+          <button className="public-join-button" onClick={onJoin}>Create account <ArrowUpRight size={15} /></button>
         </div>
       </header>
 
