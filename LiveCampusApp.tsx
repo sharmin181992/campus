@@ -113,7 +113,7 @@ function SetupRequired({ message }: { message: string }) {
   return (
     <main className="live-auth-page">
       <section className="live-auth-card">
-        <h1>Amar Campus</h1>
+        <h1>GaGa Campus</h1>
         <h2>Backend configuration required</h2>
         <p>{message}</p>
         <p>Set the VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY build variables, then rebuild.</p>
@@ -341,7 +341,7 @@ function AuthenticatedApp({
   };
 
   if (!authReady) {
-    return <main className="live-loading" role="status">Loading Amar Campus…</main>;
+    return <main className="live-loading" role="status">Loading GaGa Campus…</main>;
   }
 
   if (!user) {
@@ -394,7 +394,7 @@ function AuthenticatedApp({
     return (
       <main className="live-auth-page">
         <section className="live-auth-card">
-          <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
+          <img className="live-auth-logo" src="/icon.svg" alt="GaGa Campus" />
           <h1>Verification in progress</h1>
           <p>
             Your campus team is reviewing your student verification. You’ll get
@@ -422,7 +422,7 @@ function AuthenticatedApp({
       <header className="live-header">
         <button className="live-brand" onClick={() => setView("feed")}>
           <img className="live-brand-logo" src="/icon.svg" alt="" />
-          <span>Amar Campus</span>
+          <span>GaGa Campus</span>
         </button>
         <div className="live-campus-name">
           <BadgeCheck size={16} /> {university?.short_name ?? university?.name}
@@ -753,9 +753,9 @@ function SignInPage({
     <main className="live-auth-page">
       <div className="live-auth-shell">
         <section className="live-auth-story">
-          <a className="live-auth-brand" href="/" aria-label="Amar Campus home">
+          <a className="live-auth-brand" href="/" aria-label="GaGa Campus home">
             <img className="live-auth-logo" src="/icon.svg" alt="" />
-            <span>Amar Campus</span>
+            <span>GaGa Campus</span>
           </a>
           <div className="live-auth-copy">
             <p className="live-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
@@ -799,7 +799,7 @@ function SignInPage({
             )}
             {error && <p className="live-error" role="alert">{error}</p>}
             <div className="live-auth-assurance"><BadgeCheck size={17} /><span>Only verified students can access private campus spaces. Your email code is for sign-in—not proof of student status.</span></div>
-            <p className="live-auth-terms">By continuing, you agree to use Amar Campus respectfully and follow campus community guidelines.</p>
+            <p className="live-auth-terms">By continuing, you agree to use GaGa Campus respectfully and follow campus community guidelines.</p>
           </div>
         </section>
       </div>
@@ -901,7 +901,7 @@ function SetupProfile({
   return (
     <main className="live-auth-page">
       <section className="live-auth-card live-setup-card">
-        <img className="live-auth-logo" src="/icon.svg" alt="Amar Campus" />
+        <img className="live-auth-logo" src="/icon.svg" alt="GaGa Campus" />
         <p className="live-eyebrow">STUDENT SETUP</p>
         <h1>Join your campus</h1>
         <p>Choose your university, add your study details, and complete a private student check. Your ID is visible only to authorized campus reviewers.</p>
