@@ -323,3 +323,9 @@ REVOKE ALL ON FUNCTION public.campus_connect_pass(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_block(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_propose_meeting(uuid,text,text,timestamptz,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.campus_connect_respond_meeting(uuid,text) FROM PUBLIC, anon;
+
+REVOKE ALL ON FUNCTION public.campus_connect_set_preferences(boolean,boolean,boolean,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.campus_connect_pass(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.campus_connect_block(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.campus_connect_propose_meeting(uuid,text,text,timestamptz,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.campus_connect_respond_meeting(uuid,text) FROM PUBLIC, anon;
