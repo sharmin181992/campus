@@ -50,7 +50,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
       } else setPeople({});
     } catch (e) { onError(e instanceof Error ? e.message : "Campus Connect could not be loaded."); }
     finally { setBusy(false); }
-  }, [client, onError, profile.campus_connect_enabled, profile.campus_connect_adult_confirmed_at, user.id]);
+  }, [client, onError, profile.campus_connect_enabled, profile.campus_connect_paused, profile.campus_connect_adult_confirmed_at, user.id]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -117,7 +117,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
     setBusy(false);
   };
 
-  const block = async (otherId: string, matchId: string) => {
+  const block = async (otherId: string) => {
     if (!window.confirm("Block this student? They will no longer appear in discovery or be able to message you.")) return;
     setBusy(true);
     const { error } = await client.rpc("campus_connect_block", { target_user_id: otherId });
@@ -136,18 +136,6 @@ export default function CampusConnect({ client, user, profile, universityName, o
       reason: "campus_connect_safety", details: details.trim().slice(0, 2000),
     });
     if (error) onError(error.message); else onError("Report submitted to campus moderation.");
-  };
-
-  const proposeMeeting = async (matchId: string) => {
-    const venue = window.prompt("Suggest a public campus venue or café:"); if (!venue?.trim()) return;
-    const when = window.prompt("Meeting date and time (ISO format, e.g. 2027-01-05T15:00:00+06:00):"); if (!when?.trim()) return;
-    const kind = window.prompt("Venue type: campus_public, cafe, public_place or online", "campus_public") || "campus_public";
-    setBusy(true); const { error } = await client.rpc("campus_connect_propose_meeting", { target_match_id: matchId, venue: venue.trim(), venue_kind: kind, meeting_time: when, message: "" });
-    if (error) onError(error.message); else await openMatch(matchId); setBusy(false);
-  };
-  const respondMeeting = async (planId: string, decision: "accepted" | "declined") => {
-    setBusy(true); const { error } = await client.rpc("campus_connect_respond_meeting", { target_plan_id: planId, decision });
-    if (error) onError(error.message); else if (selected) await openMatch(selected); setBusy(false);
   };
 
   const proposeMeeting = async (matchId: string) => {
@@ -203,7 +191,7 @@ export default function CampusConnect({ client, user, profile, universityName, o
           {matches.map((match) => { const other = match.user_one_id === user.id ? match.user_two_id : match.user_one_id; return <button key={match.id} className={selected === match.id ? "selected" : ""} onClick={() => void openMatch(match.id)}><span className="cc-avatar small">{(people[other] ?? "S").charAt(0)}</span><span><strong>{people[other] ?? "Campus student"}</strong><small>Mutual match · {new Date(match.matched_at).toLocaleDateString()}</small></span></button>; })}
         </aside>
         <div className="cc-thread">{selectedMatch ? <>
-          <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther, selectedMatch.id)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
+          <header><button className="cc-back" onClick={() => setSelected("")}><ArrowLeft size={15}/> Matches</button><strong>{people[selectedOther] ?? "Campus student"}</strong><div className="cc-thread-tools"><button title="Report student" onClick={() => void report(selectedOther)}><Flag size={15}/></button><button title="Block student" onClick={() => void block(selectedOther)}><Ban size={15}/></button><button title="Unmatch" onClick={() => void unmatch(selectedMatch.id)}><X size={15}/></button></div></header>
           <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
           <div className="cc-meeting-panel"><strong>Meeting plans</strong>{meetingPlans.map(plan => <div key={plan.id}><span>{plan.venue_name} · {new Date(plan.proposed_at).toLocaleString()} · {plan.status}</span>{plan.status === "pending" && plan.proposed_by !== user.id && <><button disabled={busy} onClick={() => void respondMeeting(plan.id,"accepted")}>Accept</button><button disabled={busy} onClick={() => void respondMeeting(plan.id,"declined")}>Decline</button></>}</div>)}<button disabled={busy} onClick={() => void proposeMeeting(selectedMatch.id)}>Suggest a public meeting</button></div>
           <div className="cc-message-list">{messages.map((message) => <p key={message.id} className={message.sender_id === user.id ? "mine" : ""}>{message.body}<small>{new Date(message.created_at).toLocaleString()}</small></p>)}</div>
